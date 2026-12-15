@@ -98,7 +98,16 @@
   .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; user-select: none; color: #334155; }
   .chk input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
   .chk-strong { font-weight: 800; color: var(--navy); }
-  .crop-row { background: #FFF7ED; border: 1px solid #FED7AA; border-radius: 8px; padding: 6px 8px; }
+  .crop-panel { background: #FFF7ED; border: 1px solid #FED7AA; border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; }
+  .crop-opts { display: flex; flex-direction: column; gap: 6px; border-top: 1px dashed #FDBA74; padding-top: 6px; }
+  .lbl { font-size: 12px; font-weight: 700; color: #334155; }
+  .num { width: 76px; border: 1px solid var(--line); border-radius: 7px; padding: 4px 6px; font-size: 12.5px; font-family: ui-monospace, Consolas, monospace; color: var(--navy); background: #fff; }
+  .kcount { font-size: 11.5px; color: var(--accent2); font-weight: 700; }
+  .crop-hint { font-size: 11.5px; color: #7C2D12; line-height: 1.55; }
+  .pill.key-on { background: #FFEDD5; color: #C2410C; }
+  .seekmarks { position: absolute; inset: 0; pointer-events: none; }
+  .mk-frame { position: absolute; top: 4px; width: 2px; height: 12px; margin-left: -1px; background: #0F2342; opacity: .35; border-radius: 1px; }
+  .mk-key { position: absolute; top: 6px; width: 8px; height: 8px; margin-left: -4px; background: #EA580C; border: 1.5px solid #fff; transform: rotate(45deg); box-shadow: 0 0 0 1px rgba(194,65,12,.6); }
   .crop-info { font-size: 11.5px; color: var(--accent2); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
 
   .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
@@ -384,6 +393,7 @@
         <tr><td><span class="kbd">Shift</span> + <span class="kbd">←</span> / <span class="kbd">→</span></td><td>0.1秒 戻す / 送る</td></tr>
         <tr><td><span class="kbd">I</span></td><td>現在の再生位置を IN（開始点）に設定</td></tr>
         <tr><td><span class="kbd">O</span></td><td>現在の再生位置を OUT（終了点）に設定</td></tr>
+        <tr><td><span class="kbd">,</span> / <span class="kbd">.</span></td><td>前 / 次の抽出コマへ移動（コマごとのクロップ位置合わせ用）</td></tr>
         <tr><td><span class="kbd">Enter</span></td><td>現在の設定で連続分解写真を生成</td></tr>
         <tr class="grp"><td colspan="2">プレビュー・補助線</td></tr>
         <tr><td>マウスホイール</td><td>カーソル位置を中心に拡大 / 縮小</td></tr>
@@ -474,6 +484,7 @@
     <div class="seekwrap">
       <div class="seektrack"></div>
       <div class="seekrange" data-role="seekrange"></div>
+      <div class="seekmarks" data-role="marks"></div>
       <input type="range" class="seek" data-role="seek" min="0" max="0" step="0.001" value="0" aria-label="シークバー">
     </div>
     <div class="row">
@@ -497,10 +508,32 @@
       <button class="btn btn-sm" data-role="gotoout">OUTへ移動 ⇥</button>
       <label class="chk" style="margin-left:6px"><input type="checkbox" data-role="loop"> IN〜OUT区間をループ再生</label>
     </div>
-    <div class="row crop-row">
-      <label class="chk chk-strong"><input type="checkbox" data-role="cropchk"> 切り抜き（クロップ）範囲を指定する</label>
-      <span class="crop-info" data-role="cropinfo"></span>
-      <button class="btn btn-sm hidden" data-role="cropreset" style="margin-left:auto">範囲を解除</button>
+    <div class="crop-panel">
+      <div class="row">
+        <label class="chk chk-strong"><input type="checkbox" data-role="cropchk"> 切り抜き（クロップ）範囲を指定する</label>
+        <span class="crop-info" data-role="cropinfo"></span>
+        <button class="btn btn-sm hidden" data-role="cropreset" style="margin-left:auto">範囲を解除</button>
+      </div>
+      <div class="crop-opts hidden" data-role="cropopts">
+        <div class="row">
+          <span class="lbl">サイズ</span>
+          <input type="number" class="num" data-role="cropw" min="16" step="1" aria-label="クロップ幅"> ×
+          <input type="number" class="num" data-role="croph" min="16" step="1" aria-label="クロップ高さ"> px
+          <label class="chk" style="margin-left:6px"><input type="checkbox" data-role="croplock" checked> サイズを固定（ドラッグで移動のみ）</label>
+        </div>
+        <div class="row">
+          <label class="chk chk-strong"><input type="checkbox" data-role="track"> コマごとに位置を変える（追従クロップ）</label>
+          <span class="kcount" data-role="kcount"></span>
+        </div>
+        <div class="row hidden" data-role="trackrow">
+          <button class="btn btn-sm" data-role="kprev" title="前の抽出コマへ移動 (,)">◀ 前の抽出コマ</button>
+          <span class="pill" data-role="kinfo">-</span>
+          <button class="btn btn-sm" data-role="knext" title="次の抽出コマへ移動 (.)">次の抽出コマ ▶</button>
+          <button class="btn btn-sm" data-role="kdel">このコマの位置を解除</button>
+          <button class="btn btn-sm" data-role="kclear">全コマの位置をリセット</button>
+        </div>
+        <div class="crop-hint" data-role="crophint"></div>
+      </div>
     </div>
   </div>
 </div>`;
@@ -516,8 +549,11 @@
       seek: q('seek'), seekRange: q('seekrange'), play: q('play'), speed: q('speed'), time: q('time'),
       inLbl: q('inlbl'), outLbl: q('outlbl'), durLbl: q('durlbl'),
       loopChk: q('loop'), cropChk: q('cropchk'), cropInfo: q('cropinfo'), cropReset: q('cropreset'),
+      cropOpts: q('cropopts'), cropW: q('cropw'), cropH: q('croph'), lockChk: q('croplock'),
+      trackChk: q('track'), trackRow: q('trackrow'), kInfo: q('kinfo'), kCount: q('kcount'),
+      cropHint: q('crophint'), marks: q('marks'),
       url: null, loaded: false, inT: 0, outT: 0, rate: 1,
-      crop: null, dragStart: null, dragRect: null,
+      crop: null, keys: [], drag: null, dragRect: null, lastKInfo: '', lastOvT: -1,
       seekDragging: false, busy: false, lastTimeText: '', lastPlayText: ''
     };
     const v = p.video;
@@ -618,37 +654,98 @@
     p.cropChk.addEventListener('change', () => {
       p.stage.classList.toggle('cropping', p.cropChk.checked);
       if (p.cropChk.checked) v.pause();
-      drawOverlay(p);
-      updateCropInfo(p);
+      cropChanged(p);
     });
-    p.cropReset.addEventListener('click', () => { p.crop = null; drawOverlay(p); updateCropInfo(p); });
+    p.cropReset.addEventListener('click', () => { p.crop = null; p.keys = []; cropChanged(p); });
+    p.lockChk.addEventListener('change', () => cropChanged(p));
+    p.trackChk.addEventListener('change', () => {
+      // 追従をOFFにしたときは、現在のコマの位置を固定位置として引き継ぐ
+      if (!p.trackChk.checked && p.crop && p.keys.length) {
+        const q2 = interpPos(p.keys, v.currentTime);
+        p.crop.x = Math.round(q2.x); p.crop.y = Math.round(q2.y);
+      }
+      if (p.trackChk.checked) v.pause();
+      cropChanged(p);
+    });
+    const applySize = () => {
+      if (!p.crop || !v.videoWidth) return;
+      const vw = v.videoWidth, vh = v.videoHeight;
+      const w = clamp(Math.round(parseFloat(p.cropW.value) || p.crop.w), 16, vw);
+      const h = clamp(Math.round(parseFloat(p.cropH.value) || p.crop.h), 16, vh);
+      // 中心を保ったままサイズ変更（全コマの位置にも適用）
+      const dx = (p.crop.w - w) / 2, dy = (p.crop.h - h) / 2;
+      p.crop.x = clamp(Math.round(p.crop.x + dx), 0, vw - w);
+      p.crop.y = clamp(Math.round(p.crop.y + dy), 0, vh - h);
+      p.keys.forEach(k => { k.x = clamp(Math.round(k.x + dx), 0, vw - w); k.y = clamp(Math.round(k.y + dy), 0, vh - h); });
+      p.crop.w = w; p.crop.h = h;
+      cropChanged(p);
+    };
+    p.cropW.addEventListener('change', applySize);
+    p.cropH.addEventListener('change', applySize);
+    q('kprev').addEventListener('click', () => jumpPlanned(p, -1));
+    q('knext').addEventListener('click', () => jumpPlanned(p, 1));
+    q('kdel').addEventListener('click', () => removeKeyAt(p, v.currentTime));
+    q('kclear').addEventListener('click', () => { p.keys = []; cropChanged(p); toast('全コマの位置をリセットしました'); });
+
     p.overlay.addEventListener('pointerdown', e => {
-      if (!p.cropChk.checked || !p.loaded || !v.videoWidth) return;
+      if (!p.cropChk.checked || !p.loaded || !v.videoWidth || p.busy) return;
       e.preventDefault();
       try { p.overlay.setPointerCapture(e.pointerId); } catch (_) {}
+      v.pause();
       const pt = overlayToVideo(p, e);
-      p.dragStart = pt;
-      p.dragRect = { x: pt.x, y: pt.y, w: 0, h: 0 };
+      const hit = hitTest(p, pt);
+      const r = p.crop ? rectAt(p, v.currentTime) : null;
+      if (hit.type === 'corner') {
+        p.drag = { mode: 'resize', anchor: hit.anchor };
+      } else if (hit.type === 'inside') {
+        p.drag = { mode: 'move', off: { x: pt.x - r.x, y: pt.y - r.y } };
+      } else if (r && p.lockChk.checked) {
+        // サイズ固定時：枠外クリックで枠の中心をその位置へ移動し、そのままドラッグ移動
+        p.drag = { mode: 'move', off: { x: r.w / 2, y: r.h / 2 } };
+        moveCropTo(p, pt.x - r.w / 2, pt.y - r.h / 2);
+      } else {
+        p.drag = { mode: 'draw', start: pt };
+        p.dragRect = { x: pt.x, y: pt.y, w: 0, h: 0 };
+      }
       drawOverlay(p);
     });
     p.overlay.addEventListener('pointermove', e => {
-      if (!p.dragStart) return;
+      if (!p.cropChk.checked || !p.loaded || !v.videoWidth) return;
       const pt = overlayToVideo(p, e);
-      const s = p.dragStart;
-      p.dragRect = { x: Math.min(s.x, pt.x), y: Math.min(s.y, pt.y), w: Math.abs(pt.x - s.x), h: Math.abs(pt.y - s.y) };
+      const d = p.drag;
+      if (!d) { p.overlay.style.cursor = cursorFor(p, hitTest(p, pt)); return; }
+      if (d.mode === 'draw') {
+        const s = d.start;
+        p.dragRect = { x: Math.min(s.x, pt.x), y: Math.min(s.y, pt.y), w: Math.abs(pt.x - s.x), h: Math.abs(pt.y - s.y) };
+        p.cropInfo.textContent = `${Math.round(p.dragRect.w)} × ${Math.round(p.dragRect.h)} px`;
+      } else if (d.mode === 'move') {
+        moveCropTo(p, pt.x - d.off.x, pt.y - d.off.y);
+      } else if (d.mode === 'resize') {
+        const a = d.anchor;
+        const w = clamp(Math.abs(pt.x - a.x), 16, v.videoWidth);
+        const h = clamp(Math.abs(pt.y - a.y), 16, v.videoHeight);
+        p.crop.w = Math.round(w);
+        p.crop.h = Math.round(h);
+        moveCropTo(p, pt.x < a.x ? a.x - w : a.x, pt.y < a.y ? a.y - h : a.y);
+        p.cropInfo.textContent = `${p.crop.w} × ${p.crop.h} px`;
+      }
       drawOverlay(p);
-      p.cropInfo.textContent = `${Math.round(p.dragRect.w)} × ${Math.round(p.dragRect.h)} px`;
     });
     const endCrop = () => {
-      if (!p.dragStart) return;
-      const r = p.dragRect;
-      if (r && r.w >= 8 && r.h >= 8) {
-        const x = Math.round(r.x), y = Math.round(r.y);
-        p.crop = { x, y, w: Math.min(Math.round(r.w), v.videoWidth - x), h: Math.min(Math.round(r.h), v.videoHeight - y) };
+      const d = p.drag;
+      if (!d) return;
+      p.drag = null;
+      if (d.mode === 'draw') {
+        const r = p.dragRect;
+        p.dragRect = null;
+        if (r && r.w >= 8 && r.h >= 8) {
+          const w = Math.round(clamp(r.w, 16, v.videoWidth)), h = Math.round(clamp(r.h, 16, v.videoHeight));
+          if (!p.crop) p.crop = { x: 0, y: 0, w, h };
+          p.crop.w = w; p.crop.h = h;
+          moveCropTo(p, r.x, r.y);
+        }
       }
-      p.dragStart = null; p.dragRect = null;
-      drawOverlay(p);
-      updateCropInfo(p);
+      cropChanged(p);
     };
     p.overlay.addEventListener('pointerup', endCrop);
     p.overlay.addEventListener('pointercancel', endCrop);
@@ -667,6 +764,8 @@
     p.url = URL.createObjectURL(file);
     p.loaded = false;
     p.crop = null;
+    p.keys = [];
+    p.drag = null;
     p.fname.textContent = file.name;
     p.fname.title = file.name;
     p.video.src = p.url;
@@ -725,8 +824,8 @@
     p.outLbl.textContent = `OUT ${b.toFixed(2)}s`;
     p.durLbl.textContent = `区間 ${(b - a).toFixed(2)}s`;
     if (d > 0) {
-      p.seekRange.style.left = `calc(${(a / d) * 100}% )`;
-      p.seekRange.style.width = `${((b - a) / d) * 100}%`;
+      p.seekRange.style.left = `calc(8px + (100% - 16px) * ${a / d})`;
+      p.seekRange.style.width = `calc((100% - 16px) * ${(b - a) / d})`;
     }
   }
 
@@ -749,13 +848,130 @@
     return { x: clamp(x, 0, p.video.videoWidth), y: clamp(y, 0, p.video.videoHeight) };
   }
 
-  function getRegion(p) {
-    const vw = p.video.videoWidth, vh = p.video.videoHeight;
-    if (p.cropChk.checked && p.crop) {
-      const x = clamp(p.crop.x, 0, vw - 1), y = clamp(p.crop.y, 0, vh - 1);
-      return { x, y, w: clamp(p.crop.w, 1, vw - x), h: clamp(p.crop.h, 1, vh - y) };
+  /* ----- コマごとの位置（キーフレーム）と補間 ----- */
+  const KEY_TOL = 0.5 / 30; // 同じコマとみなす時間差（半フレーム）
+
+  function clampSeek(p, t) {
+    const d = p.video.duration || 0;
+    return clamp(t, 0, Math.max(0, d - 0.001));
+  }
+
+  function interpPos(keys, t) {
+    if (t <= keys[0].t) return { x: keys[0].x, y: keys[0].y };
+    const last = keys[keys.length - 1];
+    if (t >= last.t) return { x: last.x, y: last.y };
+    for (let i = 0; i < keys.length - 1; i++) {
+      const k0 = keys[i], k1 = keys[i + 1];
+      if (t <= k1.t) {
+        const f = (t - k0.t) / (k1.t - k0.t || 1);
+        return { x: k0.x + (k1.x - k0.x) * f, y: k0.y + (k1.y - k0.y) * f };
+      }
     }
+    return { x: last.x, y: last.y };
+  }
+
+  // 時刻 t における切り抜き矩形（動画ピクセル座標・サイズは全コマ共通）
+  function rectAt(p, t) {
+    const vw = p.video.videoWidth, vh = p.video.videoHeight;
+    const w = clamp(Math.round(p.crop.w), 1, vw), h = clamp(Math.round(p.crop.h), 1, vh);
+    let x = p.crop.x, y = p.crop.y;
+    if (p.trackChk.checked && p.keys.length) { const q = interpPos(p.keys, t); x = q.x; y = q.y; }
+    return { x: Math.round(clamp(x, 0, vw - w)), y: Math.round(clamp(y, 0, vh - h)), w, h };
+  }
+
+  function getRegion(p, t) {
+    const vw = p.video.videoWidth, vh = p.video.videoHeight;
+    if (p.cropChk.checked && p.crop) return rectAt(p, t == null ? p.video.currentTime : t);
     return { x: 0, y: 0, w: vw, h: vh };
+  }
+
+  function keyIndexAt(p, t) {
+    return p.keys.findIndex(k => Math.abs(k.t - t) < KEY_TOL);
+  }
+
+  function upsertKey(p, t, x, y) {
+    const i = keyIndexAt(p, t);
+    if (i >= 0) { p.keys[i].x = x; p.keys[i].y = y; }
+    else { p.keys.push({ t, x, y }); p.keys.sort((a, b) => a.t - b.t); }
+  }
+
+  function removeKeyAt(p, t) {
+    const i = keyIndexAt(p, t);
+    if (i < 0) { toast('このコマには位置が設定されていません（自動補間中）', 'info'); return; }
+    p.keys.splice(i, 1);
+    cropChanged(p);
+  }
+
+  // 枠の左上を (x, y) へ移動。追従ONなら現在のコマの位置として記録
+  function moveCropTo(p, x, y) {
+    const vw = p.video.videoWidth, vh = p.video.videoHeight;
+    const w = Math.min(p.crop.w, vw), h = Math.min(p.crop.h, vh);
+    x = Math.round(clamp(x, 0, vw - w));
+    y = Math.round(clamp(y, 0, vh - h));
+    if (p.trackChk.checked) upsertKey(p, p.video.currentTime, x, y);
+    else { p.crop.x = x; p.crop.y = y; }
+  }
+
+  function hitTest(p, pt) {
+    if (!p.crop) return { type: 'none' };
+    const r = rectAt(p, p.video.currentTime);
+    const tol = 10 / (contentRect(p).s || 1);
+    if (!p.lockChk.checked) {
+      const corners = [
+        { x: r.x, y: r.y, c: 'nw', a: { x: r.x + r.w, y: r.y + r.h } },
+        { x: r.x + r.w, y: r.y, c: 'ne', a: { x: r.x, y: r.y + r.h } },
+        { x: r.x, y: r.y + r.h, c: 'sw', a: { x: r.x + r.w, y: r.y } },
+        { x: r.x + r.w, y: r.y + r.h, c: 'se', a: { x: r.x, y: r.y } }
+      ];
+      for (const c of corners) {
+        if (Math.abs(pt.x - c.x) <= tol && Math.abs(pt.y - c.y) <= tol) return { type: 'corner', corner: c.c, anchor: c.a };
+      }
+    }
+    if (pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h) return { type: 'inside' };
+    return { type: 'none' };
+  }
+
+  function cursorFor(p, hit) {
+    if (hit.type === 'corner') return (hit.corner === 'nw' || hit.corner === 'se') ? 'nwse-resize' : 'nesw-resize';
+    if (hit.type === 'inside') return 'move';
+    return (p.crop && p.lockChk.checked) ? 'pointer' : 'crosshair';
+  }
+
+  // 現在のモードで抽出される予定の時刻（このプレイヤー分）
+  function plannedTimes(p) {
+    if (!p.loaded) return [];
+    const [a, b] = getRange(p);
+    if (state.mode === 'grid') return p.key === 'A' ? gridTimes(p).times : [];
+    if (state.mode === 'strobe') return p.key === 'A' ? evenTimes(a, b, parseInt($('#stCount').value, 10)) : [];
+    return evenTimes(a, b, parseInt($('#cmpCount').value, 10));
+  }
+
+  function jumpPlanned(p, dir) {
+    if (!p.loaded || p.busy) return;
+    const pl = plannedTimes(p).map(t => clampSeek(p, t));
+    if (!pl.length) return;
+    const t = p.video.currentTime;
+    const target = dir > 0 ? pl.find(x => x > t + 1e-4) : pl.slice().reverse().find(x => x < t - 1e-4);
+    if (target == null) { toast(dir > 0 ? '最後の抽出コマです' : '最初の抽出コマです', 'info'); return; }
+    p.video.pause();
+    p.video.currentTime = target;
+  }
+
+  function updateMarkers(p) {
+    const d = p.video.duration;
+    if (!p.loaded || !isFinite(d) || d <= 0) { p.marks.innerHTML = ''; return; }
+    const pos = t => `calc(8px + (100% - 16px) * ${clamp(t / d, 0, 1)})`;
+    let html = '';
+    const pl = plannedTimes(p);
+    if (pl.length <= 200) pl.forEach(t => { html += `<span class="mk-frame" style="left:${pos(t)}"></span>`; });
+    if (p.cropChk.checked && p.crop && p.trackChk.checked) p.keys.forEach(k => { html += `<span class="mk-key" style="left:${pos(k.t)}"></span>`; });
+    p.marks.innerHTML = html;
+  }
+
+  function cropChanged(p) {
+    drawOverlay(p);
+    updateCropInfo(p);
+    updateMarkers(p);
   }
 
   function drawOverlay(p) {
@@ -770,7 +986,10 @@
     ctx.clearRect(0, 0, W, H);
     if (!p.cropChk.checked || !p.loaded) return;
     const r = contentRect(p);
-    const rect = p.dragRect || p.crop;
+    const rect = p.dragRect || (p.crop ? rectAt(p, p.video.currentTime) : null);
+    const tracking = !p.dragRect && p.crop && p.trackChk.checked;
+    const hasKey = tracking && keyIndexAt(p, p.video.currentTime) >= 0;
+    const locked = !p.dragRect && p.crop && p.lockChk.checked;
     if (!rect) {
       ctx.fillStyle = 'rgba(15,35,66,.35)';
       ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -792,14 +1011,27 @@
     ctx.rect(x, y, w, h);
     ctx.fill('evenodd');
     ctx.strokeStyle = '#EA580C';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = hasKey ? 3 : 2;
+    // 位置設定済みのコマ（または固定位置）は実線、自動補間中は破線
+    ctx.setLineDash(tracking && !hasKey ? [6, 4] : []);
     ctx.strokeRect(x, y, w, h);
     ctx.setLineDash([]);
     ctx.fillStyle = '#EA580C';
-    const hs = 7;
-    [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].forEach(([hx, hy]) => ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs));
-    const label = `${Math.round(rect.w)}×${Math.round(rect.h)}`;
+    if (!locked) {
+      const hs = 8;
+      [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].forEach(([hx, hy]) => ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs));
+    }
+    // 中心の十字（位置合わせ用）
+    const cx = x + w / 2, cy = y + h / 2, cs = Math.min(10, w / 6, h / 6);
+    ctx.strokeStyle = 'rgba(234,88,12,.9)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - cs, cy); ctx.lineTo(cx + cs, cy);
+    ctx.moveTo(cx, cy - cs); ctx.lineTo(cx, cy + cs);
+    ctx.stroke();
+    let label = `${Math.round(rect.w)}×${Math.round(rect.h)}`;
+    if (locked) label += ' 固定';
+    if (tracking) label += hasKey ? ' ● 位置設定済' : ' ○ 自動補間';
     ctx.font = `700 11px ${FONT}`;
     const lw = ctx.measureText(label).width + 10;
     const ly = y > 20 ? y - 20 : y + 4;
@@ -812,13 +1044,46 @@
   }
 
   function updateCropInfo(p) {
-    if (!p.cropChk.checked) { p.cropInfo.textContent = ''; p.cropReset.classList.add('hidden'); return; }
-    if (p.crop) {
-      p.cropInfo.textContent = `${p.crop.w} × ${p.crop.h} px を全コマに適用`;
-      p.cropReset.classList.remove('hidden');
-    } else {
-      p.cropInfo.textContent = '未指定（動画全体）';
+    const on = p.cropChk.checked;
+    p.cropOpts.classList.toggle('hidden', !on || !p.crop);
+    if (!on) { p.cropInfo.textContent = ''; p.cropReset.classList.add('hidden'); return; }
+    if (!p.crop) {
+      p.cropInfo.textContent = '未指定（動画上をドラッグ）';
       p.cropReset.classList.add('hidden');
+      return;
+    }
+    p.cropReset.classList.remove('hidden');
+    const track = p.trackChk.checked;
+    p.cropInfo.textContent = `${p.crop.w} × ${p.crop.h} px ${track ? '・コマごとに位置指定' : 'を全コマに適用'}`;
+    if (document.activeElement !== p.cropW) p.cropW.value = p.crop.w;
+    if (document.activeElement !== p.cropH) p.cropH.value = p.crop.h;
+    p.trackRow.classList.toggle('hidden', !track);
+    p.kCount.textContent = track ? `位置設定 ${p.keys.length} コマ` : '';
+    let hint;
+    if (track) {
+      hint = '「次の抽出コマ ▶」（または . キー）で各コマへ移動し、選手に合わせて枠をドラッグしてください。位置を設定していないコマは前後の設定から自動補間されます。';
+      if (state.mode === 'strobe') hint += '（※ストロボ合成は背景差分のため、基準背景フレームでの位置に固定して合成します）';
+    } else if (p.lockChk.checked) {
+      hint = '枠内をドラッグで移動（サイズ固定）。枠の外をクリックすると、その位置へ枠が移動します。';
+    } else {
+      hint = '枠内ドラッグで移動／四隅ドラッグで拡大縮小／枠の外をドラッグで描き直し。';
+    }
+    p.cropHint.textContent = hint;
+    p.lastKInfo = '';
+    updateTrackInfo(p);
+  }
+
+  function updateTrackInfo(p) {
+    if (!p.trackChk.checked || !p.crop || !p.cropChk.checked) return;
+    const t = p.video.currentTime;
+    const pl = plannedTimes(p);
+    const idx = pl.findIndex(x => Math.abs(clampSeek(p, x) - t) < KEY_TOL);
+    const has = keyIndexAt(p, t) >= 0;
+    const txt = (idx >= 0 ? `コマ ${idx + 1} / ${pl.length}` : `抽出コマ外（全${pl.length}コマ）`) + (has ? ' ● 位置設定済' : ' ○ 自動補間');
+    if (txt !== p.lastKInfo) {
+      p.kInfo.textContent = txt;
+      p.kInfo.classList.toggle('key-on', has);
+      p.lastKInfo = txt;
     }
   }
 
@@ -847,6 +1112,11 @@
       if (tt !== p.lastTimeText) { p.time.textContent = tt; p.lastTimeText = tt; }
       const pt = v.paused ? '▶ 再生' : '❚❚ 一時停止';
       if (pt !== p.lastPlayText) { p.play.textContent = pt; p.lastPlayText = pt; }
+      if (p.cropChk.checked && p.crop && p.trackChk.checked && Math.abs(t - p.lastOvT) > 1e-6) {
+        p.lastOvT = t;
+        drawOverlay(p);
+        updateTrackInfo(p);
+      }
     }
     requestAnimationFrame(tick);
   }
@@ -865,6 +1135,7 @@
       : '<span class="tag tag-a">A</span>動画';
     setActive(m === 'compare' ? state.active : 'A');
     requestAnimationFrame(() => Object.values(players).forEach(drawOverlay));
+    Object.values(players).forEach(updateCropInfo);
     updateEstimate();
   }
 
@@ -921,6 +1192,7 @@
     }
     el.children[0].textContent = left;
     el.children[1].textContent = right;
+    Object.values(players).forEach(p => { updateMarkers(p); p.lastKInfo = ''; updateTrackInfo(p); });
   }
 
   /* ===================== フレーム抽出 ===================== */
@@ -1013,7 +1285,7 @@
     const border = radioVal('gridBorder');
     const info = $('#gridInfo').checked;
     const pos = $('#gridInfoPos').value;
-    const reg = getRegion(p);
+    const reg = getRegion(p, times[0]); // サイズは全コマ共通（位置はコマごと）
 
     const sc = fitScale(cols * reg.w + (cols + 1) * gap, rows * reg.h + (rows + 1) * gap);
     const fw = Math.max(1, Math.round(reg.w * sc)), fh = Math.max(1, Math.round(reg.h * sc));
@@ -1035,7 +1307,8 @@
         await seekVideo(p.video, times[i]);
         const col = i % cols, row = Math.floor(i / cols);
         const x = gap + col * (fw + gap), y = gap + row * (fh + gap);
-        ctx.drawImage(p.video, reg.x, reg.y, reg.w, reg.h, x, y, fw, fh);
+        const rg = getRegion(p, times[i]);
+        ctx.drawImage(p.video, rg.x, rg.y, rg.w, rg.h, x, y, fw, fh);
         if (info) {
           drawBadges(ctx, x, y, fw, fh, [
             { text: String(i + 1), bg: '#EA580C' },
@@ -1058,7 +1331,12 @@
     const opMode = $('#stOpacity').value;
     const bgSel = $('#stBg').value;
     const denoise = $('#stDenoise').checked;
-    const reg = getRegion(p);
+    const bgT = bgSel === 'in' ? a : bgSel === 'out' ? b : p.video.currentTime;
+    // 背景差分のため切り抜き位置は全コマ共通（基準背景フレームでの位置）
+    const reg = getRegion(p, bgT);
+    if (p.cropChk.checked && p.crop && p.trackChk.checked && p.keys.length > 1) {
+      toast('ストロボ合成では、基準背景フレームでの切り抜き位置に固定して合成します', 'info');
+    }
     const s = Math.min(1, 3840 / Math.max(reg.w, reg.h));
     const w = Math.max(1, Math.round(reg.w * s)), h = Math.max(1, Math.round(reg.h * s));
 
@@ -1079,7 +1357,6 @@
 
     const total = n + 1;
     await withPlayer(p, async () => {
-      const bgT = bgSel === 'in' ? a : bgSel === 'out' ? b : p.video.currentTime;
       setProgress(0, `基準背景フレームを取得中…`);
       await seekVideo(p.video, bgT);
       ctx.drawImage(p.video, reg.x, reg.y, reg.w, reg.h, 0, 0, w, h);
@@ -1157,9 +1434,9 @@
     const n = parseInt($('#cmpCount').value, 10);
     const layout = radioVal('cmpLayout');
     const info = $('#cmpInfo').checked;
-    const ra = getRegion(A), rb = getRegion(B);
     const [aa, ab] = getRange(A), [ba, bb] = getRange(B);
     const timesA = evenTimes(aa, ab, n), timesB = evenTimes(ba, bb, n);
+    const ra = getRegion(A, timesA[0]), rb = getRegion(B, timesB[0]);
 
     let cellH = Math.max(ra.h, rb.h);
     let cellW = Math.max(ra.w * cellH / ra.h, rb.w * cellH / rb.h);
@@ -1194,7 +1471,8 @@
           let dw = reg.w * cellH / reg.h, dh = cellH;
           if (dw > cellW) { dw = cellW; dh = reg.h * cellW / reg.w; }
           const dx = x + (cellW - dw) / 2, dy = y + (cellH - dh) / 2;
-          ctx.drawImage(p.video, reg.x, reg.y, reg.w, reg.h, dx, dy, dw, dh);
+          const rg = getRegion(p, times[i]);
+          ctx.drawImage(p.video, rg.x, rg.y, rg.w, rg.h, dx, dy, dw, dh);
           if (info) {
             drawBadges(ctx, x, y, cellW, cellH, [
               { text: label, bg: color },
@@ -1674,6 +1952,14 @@
           e.preventDefault();
           generate();
           break;
+        case 'Comma':
+          e.preventDefault();
+          jumpPlanned(p, -1);
+          break;
+        case 'Period':
+          e.preventDefault();
+          jumpPlanned(p, 1);
+          break;
         case 'Escape':
           if (viewer.pending.length) { viewer.pending = []; updateAnnButtons(); renderView(); }
           break;
@@ -1696,7 +1982,7 @@
     });
     document.addEventListener('change', e => {
       const t = e.target;
-      if (t.matches('select, input[type=checkbox], input[type=radio], input[type=range]')) t.blur();
+      if (t.matches('select, input[type=checkbox], input[type=radio], input[type=range], input[type=number]')) t.blur();
     });
   }
 
