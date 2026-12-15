@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>連続分解写真 ＆ ストロボ合成スタジオ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  if (window.tailwind) {
+    tailwind.config = { theme: { extend: { colors: { navy: { DEFAULT: '#0F2342', light: '#1B3560' }, accent: { DEFAULT: '#EA580C', dark: '#C2410C' } } } } };
+  }
+</script>
+<style>
+  :root { --navy:#0F2342; --navy2:#1B3560; --accent:#EA580C; --accent2:#C2410C; --bg:#EEF1F5; --line:#D5DBE5; --muted:#64748B; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif; background: var(--bg); color: var(--navy); overflow: auto; }
+  .hidden { display: none !important; }
+  .app { display: flex; flex-direction: column; height: 100vh; min-width: 1100px; min-height: 640px; }
+
+  /* ===== Header ===== */
+  .topbar { background: var(--navy); color: #fff; display: flex; align-items: center; gap: 14px; padding: 0 16px; height: 58px; flex: none; box-shadow: 0 2px 10px rgba(15,35,66,.25); z-index: 5; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; white-space: nowrap; letter-spacing: .02em; }
+  .brand-mark { width: 32px; height: 32px; border-radius: 9px; background: var(--accent); display: grid; place-items: center; box-shadow: 0 2px 8px rgba(234,88,12,.5); }
+  .tabs { display: flex; gap: 4px; background: rgba(255,255,255,.08); padding: 4px; border-radius: 11px; margin-left: 10px; }
+  .tab { border: 0; background: transparent; color: #C9D3E3; padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; font-family: inherit; transition: background .15s, color .15s; }
+  .tab:hover { color: #fff; background: rgba(255,255,255,.1); }
+  .tab.active { background: var(--accent); color: #fff; box-shadow: 0 2px 10px rgba(234,88,12,.45); }
+  .hdr-btn { margin-left: auto; border: 1px solid rgba(255,255,255,.25); background: transparent; color: #fff; padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 6px; }
+  .hdr-btn:hover { background: rgba(255,255,255,.1); }
+
+  /* ===== Workspace ===== */
+  .workspace { flex: 1; display: flex; min-height: 0; }
+  .pane-left { width: 43%; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: #F4F6F9; min-width: 0; }
+  .left-scroll { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .left-foot { flex: none; padding: 12px 14px 14px; border-top: 1px solid var(--line); background: #fff; }
+  .pane-right { width: 57%; display: flex; flex-direction: column; min-width: 0; padding: 14px; gap: 10px; }
+
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; box-shadow: 0 1px 2px rgba(15,35,66,.05); }
+  .card.active-target { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .card-title { font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .fname { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
+  .tag { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; font-size: 12px; font-weight: 800; color: #fff; }
+  .tag-a { background: var(--accent); }
+  .tag-b { background: #0891B2; }
+  .tag-n { background: var(--navy); }
+  .section-title { font-weight: 800; font-size: 13.5px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .section-title::before { content: ""; width: 4px; height: 16px; border-radius: 2px; background: var(--accent); }
+
+  .dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; border: 2px dashed #AAB6C8; border-radius: 10px; padding: 22px 12px; cursor: pointer; color: #475569; background: #F8FAFC; transition: .15s; gap: 4px; }
+  .dropzone:hover, .dropzone.over { border-color: var(--accent); background: #FFF7ED; color: var(--accent2); }
+  .dz-main { font-weight: 700; font-size: 13.5px; }
+  .dz-sub { font-size: 11.5px; color: var(--muted); }
+  .dropzone.compact { flex-direction: row; padding: 6px 10px; gap: 10px; }
+  .dropzone.compact .dz-main { font-size: 12px; }
+  .dropzone.compact .dz-main::after { content: "（差し替え）"; font-weight: 500; }
+
+  .stage { position: relative; background: #0B1220; border-radius: 8px; overflow: hidden; margin-top: 8px; }
+  .stage video { display: block; width: 100%; height: clamp(200px, 36vh, 440px); object-fit: contain; background: #000; }
+  body.mode-compare .stage video { height: clamp(150px, 23vh, 300px); }
+  .stage canvas.overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .stage.cropping canvas.overlay { pointer-events: auto; cursor: crosshair; }
+
+  .controls { margin-top: 6px; display: flex; flex-direction: column; gap: 7px; }
+  .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .seekwrap { position: relative; height: 20px; }
+  .seektrack, .seekrange { position: absolute; top: 8px; height: 4px; border-radius: 2px; pointer-events: none; }
+  .seektrack { left: 0; right: 0; background: #CBD5E1; }
+  .seekrange { background: var(--accent); opacity: .75; left: 0; width: 0; }
+  .seek { position: absolute; inset: 0; width: 100%; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; }
+  .seek::-webkit-slider-runnable-track { height: 20px; background: transparent; }
+  .seek::-moz-range-track { height: 20px; background: transparent; }
+  .seek::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: 2px; border-radius: 50%; background: var(--navy); border: 3px solid #fff; box-shadow: 0 0 0 1px var(--navy), 0 1px 3px rgba(0,0,0,.3); }
+  .seek::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--navy); border: 3px solid #fff; box-shadow: 0 0 0 1px var(--navy); }
+
+  .btn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: #fff; color: var(--navy); padding: 6px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; transition: border-color .12s, background .12s; line-height: 1.2; }
+  .btn:hover:not(:disabled) { border-color: var(--navy); background: #F8FAFC; }
+  .btn:disabled { opacity: .42; cursor: not-allowed; }
+  .btn-sm { padding: 4px 8px; font-size: 11.5px; }
+  .btn-navy { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .btn-navy:hover:not(:disabled) { background: var(--navy2); border-color: var(--navy2); }
+  .btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-accent:hover:not(:disabled) { background: var(--accent2); border-color: var(--accent2); }
+  .btn-in { border-color: #16A34A; color: #15803D; }
+  .btn-out { border-color: #DC2626; color: #B91C1C; }
+  .play-btn { min-width: 98px; justify-content: center; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+  .seg button { border: 0; background: #fff; padding: 6px 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; color: #475569; border-right: 1px solid var(--line); font-family: inherit; }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--navy); color: #fff; }
+  .time { font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 12.5px; font-weight: 700; color: var(--navy); background: #EEF2F7; padding: 5px 8px; border-radius: 7px; margin-left: auto; }
+  .pill { font-family: ui-monospace, Consolas, monospace; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 7px; background: #EEF2F7; color: var(--navy); }
+  .pill-in { background: #DCFCE7; color: #166534; }
+  .pill-out { background: #FEE2E2; color: #991B1B; }
+  .pill.flash { animation: flash .6s ease; }
+  @keyframes flash { 0% { box-shadow: 0 0 0 0 rgba(234,88,12,.8); } 100% { box-shadow: 0 0 0 8px rgba(234,88,12,0); } }
+  .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; user-select: none; color: #334155; }
+  .chk input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+  .chk-strong { font-weight: 800; color: var(--navy); }
+  .crop-row { background: #FFF7ED; border: 1px solid #FED7AA; border-radius: 8px; padding: 6px 8px; }
+  .crop-info { font-size: 11.5px; color: var(--accent2); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+
+  .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  .field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 700; color: #334155; min-width: 0; }
+  .field.full { grid-column: 1 / -1; }
+  .field small { font-weight: 500; color: var(--muted); font-size: 11px; }
+  select { border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; font-size: 13px; background: #fff; color: var(--navy); font-family: inherit; cursor: pointer; }
+  select:disabled { opacity: .45; }
+  input[type=range].slider { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .radio-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .radio-group label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; font-weight: 600; cursor: pointer; background: #fff; }
+  .radio-group label:has(input:checked) { border-color: var(--navy); background: #EEF2F7; box-shadow: inset 0 0 0 1px var(--navy); }
+  .radio-group input { accent-color: var(--accent); }
+  .sw { width: 14px; height: 14px; border-radius: 4px; border: 1px solid #94A3B8; display: inline-block; }
+  .hint { font-size: 11.5px; color: var(--muted); line-height: 1.55; background: #F1F5F9; border-radius: 8px; padding: 8px 10px; }
+  .valbadge { font-family: ui-monospace, Consolas, monospace; background: var(--navy); color: #fff; padding: 1px 7px; border-radius: 6px; font-size: 11.5px; margin-left: 6px; }
+
+  .gen-btn { width: 100%; background: var(--accent); color: #fff; font-size: 16px; font-weight: 800; padding: 14px; border: 0; border-radius: 12px; cursor: pointer; box-shadow: 0 6px 18px rgba(234,88,12,.35); font-family: inherit; letter-spacing: .03em; transition: transform .08s, background .15s; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .gen-btn:hover:not(:disabled) { background: var(--accent2); }
+  .gen-btn:active:not(:disabled) { transform: translateY(1px); }
+  .gen-btn:disabled { opacity: .6; cursor: progress; }
+  .gen-btn kbd { font-family: inherit; font-size: 12px; background: rgba(255,255,255,.22); padding: 2px 7px; border-radius: 6px; }
+  .estimate { font-size: 12px; color: #334155; font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 8px; }
+  .estimate span:last-child { color: var(--muted); font-weight: 600; }
+  .progress { height: 8px; background: #E2E8F0; border-radius: 4px; overflow: hidden; margin-top: 10px; }
+  .progress > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #F59E0B); transition: width .12s; }
+  .progress-text { font-size: 11.5px; color: var(--muted); margin-top: 4px; min-height: 16px; font-weight: 600; }
+
+  /* ===== Right pane ===== */
+  .bar { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .bar .sep { width: 1px; height: 24px; background: var(--line); margin: 0 2px; }
+  .bar-label { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .05em; }
+  .tool-btn.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .swatch { width: 24px; height: 24px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; }
+  .swatch.on { box-shadow: 0 0 0 2px var(--navy); }
+  .zoom-val { font-family: ui-monospace, Consolas, monospace; font-size: 12px; font-weight: 700; min-width: 52px; text-align: center; color: var(--navy); }
+  .img-info { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .viewer { flex: 1; position: relative; border-radius: 12px; overflow: hidden; min-height: 0; background-color: #1E293B; background-image: linear-gradient(45deg, #243247 25%, transparent 25%), linear-gradient(-45deg, #243247 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #243247 75%), linear-gradient(-45deg, transparent 75%, #243247 75%); background-size: 24px 24px; background-position: 0 0, 0 12px, 12px -12px, -12px 0; box-shadow: inset 0 0 0 1px #0F172A; }
+  .viewer canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .viewer canvas.pan { cursor: grab; }
+  .viewer canvas.grabbing { cursor: grabbing; }
+  .viewer canvas.draw { cursor: crosshair; }
+  .placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #94A3B8; text-align: center; gap: 12px; pointer-events: none; padding: 20px; }
+  .placeholder .ph-icon { width: 72px; height: 72px; border-radius: 18px; background: rgba(234,88,12,.15); display: grid; place-items: center; }
+  .placeholder p { margin: 0; font-size: 14px; line-height: 1.7; }
+  .tool-hint { position: absolute; left: 12px; bottom: 12px; background: rgba(15,35,66,.85); color: #fff; font-size: 12px; padding: 6px 10px; border-radius: 8px; pointer-events: none; font-weight: 600; }
+  .busy-veil { position: absolute; inset: 0; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 15px; gap: 10px; }
+  .spinner { width: 22px; height: 22px; border: 3px solid rgba(255,255,255,.3); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  body.busy .player-card, body.busy .settings-card, body.busy .tabs { pointer-events: none; opacity: .7; }
+
+  footer.credit { flex: none; height: 26px; display: flex; align-items: center; justify-content: flex-end; padding: 0 16px; font-size: 11px; color: #8A97AB; background: var(--bg); border-top: 1px solid var(--line); letter-spacing: .05em; }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(15,35,66,.55); display: none; align-items: center; justify-content: center; z-index: 50; }
+  .modal-bg.show { display: flex; }
+  .modal { background: #fff; border-radius: 14px; width: min(620px, 92vw); max-height: 86vh; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  .modal-head { background: var(--navy); color: #fff; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; font-weight: 800; }
+  .modal-head button { background: transparent; border: 0; color: #fff; font-size: 22px; cursor: pointer; line-height: 1; }
+  .modal-body { padding: 14px 18px 18px; }
+  .kt { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .kt td { padding: 7px 6px; border-bottom: 1px solid #EEF2F7; vertical-align: middle; }
+  .kt td:first-child { white-space: nowrap; width: 40%; }
+  .kt .grp td { font-weight: 800; color: var(--accent2); padding-top: 14px; border-bottom: 2px solid #FED7AA; }
+  .kbd { display: inline-block; min-width: 26px; padding: 2px 7px; border: 1px solid #CBD5E1; border-bottom-width: 3px; border-radius: 6px; background: #F8FAFC; font-family: ui-monospace, Consolas, monospace; font-size: 12px; font-weight: 700; text-align: center; color: var(--navy); }
+
+  #toasts { position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 60; align-items: center; pointer-events: none; }
+  .toast { background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.25); opacity: 0; transform: translateY(8px); transition: .25s; max-width: 70vw; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast-success { border-left: 5px solid #22C55E; }
+  .toast-error { border-left: 5px solid #EF4444; background: #3B0D0D; }
+  .toast-info { border-left: 5px solid var(--accent); }
+</style>
+</head>
+<body class="mode-grid">
+<div class="app">
+
+  <!-- ===== Header ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      </div>
+      連続分解写真 ＆ ストロボ合成スタジオ
+    </div>
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-mode="grid">① 連続コマ送り（グリッド）</button>
+      <button class="tab" data-mode="strobe">② ストロボ残像合成</button>
+      <button class="tab" data-mode="compare">③ 2動画並置比較</button>
+    </nav>
+    <button class="hdr-btn" id="btnShortcuts" title="ショートカットキー一覧">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
+      ショートカットキー一覧
+    </button>
+  </header>
+
+  <div class="workspace">
+    <!-- ===== Left pane ===== -->
+    <section class="pane-left">
+      <div class="left-scroll" id="leftScroll">
+        <div id="playerAMount"></div>
+        <div id="playerBMount" class="hidden"></div>
+
+        <!-- Grid settings -->
+        <div class="card settings-card" data-panel="grid">
+          <div class="section-title">① 連続コマ送り：抽出・レイアウト設定</div>
+          <div class="fgrid">
+            <div class="field full">抽出方法
+              <div class="radio-group">
+                <label><input type="radio" name="gridMethod" value="count" checked> 均等コマ数指定</label>
+                <label><input type="radio" name="gridMethod" value="interval"> 固定時間間隔指定</label>
+              </div>
+            </div>
+            <label class="field">コマ数（IN〜OUTを等分割）
+              <select id="gridCount">
+                <option value="4">4 コマ</option><option value="6">6 コマ</option><option value="8" selected>8 コマ</option><option value="10">10 コマ</option><option value="12">12 コマ</option><option value="15">15 コマ</option><option value="16">16 コマ</option><option value="20">20 コマ</option>
+              </select>
+            </label>
+            <label class="field">時間間隔
+              <select id="gridInterval" disabled>
+                <option value="0.03">0.03 秒ごと</option><option value="0.05">0.05 秒ごと</option><option value="0.10" selected>0.10 秒ごと</option><option value="0.15">0.15 秒ごと</option><option value="0.20">0.20 秒ごと</option>
+              </select>
+            </label>
+            <label class="field">列数
+              <select id="gridCols">
+                <option value="2">2 列</option><option value="3">3 列</option><option value="4" selected>4 列</option><option value="5">5 列</option><option value="pano">横1列パノラマ</option>
+              </select>
+            </label>
+            <label class="field">余白・枠線の太さ <span><span class="valbadge" id="gridGapVal">4px</span></span>
+              <input type="range" class="slider" id="gridGap" min="0" max="16" step="1" value="4">
+            </label>
+            <div class="field full">枠線色
+              <div class="radio-group">
+                <label><input type="radio" name="gridBorder" value="#FFFFFF" checked><span class="sw" style="background:#fff"></span>ホワイト</label>
+                <label><input type="radio" name="gridBorder" value="#0F2342"><span class="sw" style="background:#0F2342"></span>ネイビー</label>
+                <label><input type="radio" name="gridBorder" value="#000000"><span class="sw" style="background:#000"></span>ブラック</label>
+              </div>
+            </div>
+            <div class="field">コマ情報の焼き込み
+              <label class="chk"><input type="checkbox" id="gridInfo" checked> コマ番号＋経過時間を表示</label>
+            </div>
+            <label class="field">表示位置
+              <select id="gridInfoPos"><option value="tl" selected>左上</option><option value="br">右下</option></select>
+            </label>
+          </div>
+        </div>
+
+        <!-- Strobe settings -->
+        <div class="card settings-card hidden" data-panel="strobe">
+          <div class="section-title">② ストロボ残像合成：調整パラメータ</div>
+          <div class="fgrid">
+            <label class="field">基準背景フレーム
+              <select id="stBg">
+                <option value="in" selected>IN フレーム</option>
+                <option value="out">OUT フレーム</option>
+                <option value="current">現在の再生位置</option>
+              </select>
+            </label>
+            <label class="field">抽出コマ数
+              <select id="stCount">
+                <option value="4">4 コマ</option><option value="6">6 コマ</option><option value="8" selected>8 コマ</option><option value="10">10 コマ</option><option value="12">12 コマ</option>
+              </select>
+            </label>
+            <label class="field full">背景差分しきい値 <span><span class="valbadge" id="stThrVal">35</span> <small>（小さいほど敏感／大きいほどノイズに強い）</small></span>
+              <input type="range" class="slider" id="stThr" min="10" max="120" step="1" value="35">
+            </label>
+            <label class="field">残像の濃さ変化
+              <select id="stOpacity">
+                <option value="uniform" selected>均一（0.85固定）</option>
+                <option value="fade">後半に向けて濃く（0.35→1.0）</option>
+                <option value="ends">最初と最後のみ100%強調</option>
+              </select>
+            </label>
+            <div class="field">ノイズ除去
+              <label class="chk"><input type="checkbox" id="stDenoise" checked> 孤立した差分ピクセルを除去</label>
+            </div>
+            <div class="hint full" style="grid-column:1/-1">
+              三脚などで<b>カメラを固定</b>した動画向けです。選手が画面外（または演技位置から離れた位置）にいるフレームを基準背景にすると、きれいに合成できます。基準背景はクロップ範囲にも従います。
+            </div>
+          </div>
+        </div>
+
+        <!-- Compare settings -->
+        <div class="card settings-card hidden" data-panel="compare">
+          <div class="section-title">③ 2動画並置比較：レイアウト設定</div>
+          <div class="fgrid">
+            <label class="field">抽出コマ数（A・B共通）
+              <select id="cmpCount"><option value="4">4 コマ</option><option value="6" selected>6 コマ</option><option value="8">8 コマ</option></select>
+            </label>
+            <div class="field">ラベル
+              <label class="chk"><input type="checkbox" id="cmpInfo" checked> A/B・コマ番号・経過秒数を表示</label>
+            </div>
+            <div class="field full">レイアウト
+              <div class="radio-group">
+                <label><input type="radio" name="cmpLayout" value="lr" checked> 左右並置（左：A / 右：B、上→下へ時間進行）</label>
+                <label><input type="radio" name="cmpLayout" value="tb"> 上下2段並置（上段：A / 下段：B、左→右へ時間進行）</label>
+              </div>
+            </div>
+            <div class="hint" style="grid-column:1/-1">
+              動画A・Bはそれぞれ独立して再生・コマ送り・IN/OUT・クロップを設定できます。キーボード操作の対象は、クリックしたプレイヤー（オレンジ枠）に切り替わります。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="left-foot">
+        <div class="estimate" id="estimate"><span>動画を読み込んでください</span><span></span></div>
+        <button class="gen-btn" id="btnGenerate">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+          連続分解写真を生成する <kbd>Enter</kbd>
+        </button>
+        <div class="progress"><div id="progressBar"></div></div>
+        <div class="progress-text" id="progressText">待機中</div>
+      </div>
+    </section>
+
+    <!-- ===== Right pane ===== -->
+    <section class="pane-right">
+      <div class="bar">
+        <span class="bar-label">プレビュー</span>
+        <span class="img-info" id="imgInfo">未生成</span>
+        <span class="sep"></span>
+        <button class="btn btn-sm" id="btnZoomOut" title="縮小">－</button>
+        <span class="zoom-val" id="zoomVal">--</span>
+        <button class="btn btn-sm" id="btnZoomIn" title="拡大">＋</button>
+        <button class="btn btn-sm" id="btnZoom100" title="等倍表示">100%</button>
+        <button class="btn btn-sm" id="btnZoomFit" title="全体表示">全体表示</button>
+        <div style="margin-left:auto; display:flex; gap:8px;">
+          <button class="btn btn-navy" id="btnSave" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+            高画質PNGで保存
+          </button>
+          <button class="btn btn-accent" id="btnCopy" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            クリップボードにコピー
+          </button>
+        </div>
+      </div>
+
+      <div class="bar">
+        <span class="bar-label">補助線・計測</span>
+        <button class="btn btn-sm tool-btn on" data-tool="pan" title="ドラッグで画像を移動">✋ 移動</button>
+        <button class="btn btn-sm tool-btn" data-tool="v" title="クリックしたX座標に縦線">┃ 垂直基準線</button>
+        <button class="btn btn-sm tool-btn" data-tool="h" title="クリックしたY座標に横線">━ 水平基準線</button>
+        <button class="btn btn-sm tool-btn" data-tool="angle" title="3点クリックで内角を計測">∠ 3点角度計測</button>
+        <span class="sep"></span>
+        <span class="bar-label">線の色</span>
+        <button class="swatch on" data-color="orange" style="background:#EA580C" title="オレンジ"></button>
+        <button class="swatch" data-color="cyan" style="background:#06B6D4" title="シアン"></button>
+        <button class="swatch" data-color="lime" style="background:#84CC16" title="ライム"></button>
+        <span class="sep"></span>
+        <button class="btn btn-sm" id="btnUndo" disabled title="1つ戻す (Ctrl+Z)">↶ 1つ戻す</button>
+        <button class="btn btn-sm" id="btnClearAnn" disabled title="補助線をすべて消去">🗑 全消去</button>
+      </div>
+
+      <div class="viewer" id="viewer">
+        <canvas id="viewCanvas" class="pan"></canvas>
+        <div class="placeholder" id="placeholder">
+          <div class="ph-icon">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#EA580C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M12 4v16M17 4v16"/></svg>
+          </div>
+          <p>左ペインで動画を読み込み、IN / OUT 区間を指定して<br>「<b style="color:#FDBA74">連続分解写真を生成する</b>」を押すと、ここに高解像度プレビューが表示されます。</p>
+          <p style="font-size:12px;color:#64748B">ホイール：拡大縮小 ／ ドラッグ：移動 ／ ダブルクリック：全体表示</p>
+        </div>
+        <div class="tool-hint hidden" id="toolHint"></div>
+        <div class="busy-veil hidden" id="busyVeil"><div class="spinner"></div><span id="busyText">生成中...</span></div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="credit">鯖江高校体操部作成</footer>
+</div>
+
+<!-- ===== Shortcut modal ===== -->
+<div class="modal-bg" id="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head"><span id="modalTitle">⌨ ショートカットキー一覧</span><button id="modalClose" aria-label="閉じる">×</button></div>
+    <div class="modal-body">
+      <table class="kt">
+        <tr class="grp"><td colspan="2">動画操作（入力欄・セレクトにフォーカスがない時に有効）</td></tr>
+        <tr><td><span class="kbd">Space</span></td><td>再生 / 一時停止（通常は動画A）</td></tr>
+        <tr><td><span class="kbd">←</span> / <span class="kbd">→</span></td><td>1フレーム（1/30秒）戻す / 送る</td></tr>
+        <tr><td><span class="kbd">Shift</span> + <span class="kbd">←</span> / <span class="kbd">→</span></td><td>0.1秒 戻す / 送る</td></tr>
+        <tr><td><span class="kbd">I</span></td><td>現在の再生位置を IN（開始点）に設定</td></tr>
+        <tr><td><span class="kbd">O</span></td><td>現在の再生位置を OUT（終了点）に設定</td></tr>
+        <tr><td><span class="kbd">Enter</span></td><td>現在の設定で連続分解写真を生成</td></tr>
+        <tr class="grp"><td colspan="2">プレビュー・補助線</td></tr>
+        <tr><td>マウスホイール</td><td>カーソル位置を中心に拡大 / 縮小</td></tr>
+        <tr><td>ドラッグ</td><td>画像の表示位置を移動（どのツールでも可）</td></tr>
+        <tr><td>ダブルクリック</td><td>全体表示に戻す（移動ツール時）</td></tr>
+        <tr><td><span class="kbd">Ctrl</span> + <span class="kbd">Z</span></td><td>補助線を1つ戻す</td></tr>
+        <tr><td><span class="kbd">Esc</span></td><td>角度計測の途中点を取り消し / このウィンドウを閉じる</td></tr>
+        <tr class="grp"><td colspan="2">③ 2動画並置比較モード</td></tr>
+        <tr><td>プレイヤーをクリック</td><td>キーボード操作の対象を動画A / 動画Bに切り替え</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ===================== 定数・ユーティリティ ===================== */
+  const FRAME_STEP = 1 / 30;
+  const MAX_FRAMES = 120;
+  const MAX_DIM = 16000;
+  const MAX_AREA = 100e6;
+  const LINE_COLORS = { orange: '#EA580C', cyan: '#06B6D4', lime: '#84CC16' };
+  const MODE_LABEL = { grid: '連続コマ送り', strobe: 'ストロボ残像合成', compare: '2動画並置比較' };
+  const FONT = '"Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif';
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  function fmtTime(t) {
+    if (!isFinite(t) || t < 0) t = 0;
+    const m = Math.floor(t / 60);
+    const s = t - m * 60;
+    return `${m}:${s.toFixed(2).padStart(5, '0')}`;
+  }
+
+  function toast(msg, type = 'info') {
+    const el = document.createElement('div');
+    el.className = 'toast toast-' + type;
+    el.textContent = msg;
+    $('#toasts').appendChild(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+    setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, type === 'error' ? 4800 : 2600);
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + r, y + h);
+    ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + r);
+    ctx.arcTo(x, y, x + r, y, r);
+    ctx.closePath();
+  }
+
+  const state = { mode: 'grid', busy: false, active: 'A' };
+  const players = {};
+
+  /* ===================== プレイヤー ===================== */
+  function playerTemplate(key) {
+    const tagCls = key === 'A' ? 'tag-a' : 'tag-b';
+    const title = key === 'A' ? '動画' : '動画B（自分・修正後）';
+    return `
+<div class="card player-card" data-role="card">
+  <div class="card-head">
+    <div class="card-title" data-role="title"><span class="tag ${tagCls}">${key}</span>${title}</div>
+    <div class="fname" data-role="fname">未読み込み</div>
+  </div>
+  <label class="dropzone" data-role="drop">
+    <input type="file" accept="video/*,.mp4,.mov,.m4v" data-role="file" class="hidden">
+    <span class="dz-main">📂 動画ファイルをドラッグ＆ドロップ</span>
+    <span class="dz-sub">またはクリックして選択（MP4 / MOV）</span>
+  </label>
+  <div class="stage hidden" data-role="stage">
+    <video data-role="video" playsinline muted preload="auto"></video>
+    <canvas class="overlay" data-role="overlay"></canvas>
+  </div>
+  <div class="controls hidden" data-role="controls">
+    <div class="seekwrap">
+      <div class="seektrack"></div>
+      <div class="seekrange" data-role="seekrange"></div>
+      <input type="range" class="seek" data-role="seek" min="0" max="0" step="0.001" value="0" aria-label="シークバー">
+    </div>
+    <div class="row">
+      <button class="btn" data-role="back" title="1コマ戻る (←)">◀◀ 1コマ</button>
+      <button class="btn btn-navy play-btn" data-role="play" title="再生 / 一時停止 (Space)">▶ 再生</button>
+      <button class="btn" data-role="fwd" title="1コマ進む (→)">1コマ ▶▶</button>
+      <div class="seg" data-role="speed" title="再生速度">
+        <button data-rate="0.1">0.1x</button><button data-rate="0.25">0.25x</button><button data-rate="0.5">0.5x</button><button data-rate="1" class="on">1.0x</button>
+      </div>
+      <span class="time" data-role="time">0:00.00 / 0:00.00</span>
+    </div>
+    <div class="row">
+      <button class="btn btn-in" data-role="setin" title="現在位置をINに設定 (I)">IN（開始）セット</button>
+      <span class="pill pill-in" data-role="inlbl">IN 0.00s</span>
+      <button class="btn btn-out" data-role="setout" title="現在位置をOUTに設定 (O)">OUT（終了）セット</button>
+      <span class="pill pill-out" data-role="outlbl">OUT 0.00s</span>
+      <span class="pill" data-role="durlbl">区間 0.00s</span>
+    </div>
+    <div class="row">
+      <button class="btn btn-sm" data-role="gotoin">⇤ INへ移動</button>
+      <button class="btn btn-sm" data-role="gotoout">OUTへ移動 ⇥</button>
+      <label class="chk" style="margin-left:6px"><input type="checkbox" data-role="loop"> IN〜OUT区間をループ再生</label>
+    </div>
+    <div class="row crop-row">
+      <label class="chk chk-strong"><input type="checkbox" data-role="cropchk"> 切り抜き（クロップ）範囲を指定する</label>
+      <span class="crop-info" data-role="cropinfo"></span>
+      <button class="btn btn-sm hidden" data-role="cropreset" style="margin-left:auto">範囲を解除</button>
+    </div>
+  </div>
+</div>`;
+  }
+
+  function createPlayer(key, mount) {
+    mount.innerHTML = playerTemplate(key);
+    const q = r => mount.querySelector(`[data-role="${r}"]`);
+    const p = {
+      key, mount,
+      card: q('card'), title: q('title'), fname: q('fname'), drop: q('drop'), file: q('file'),
+      stage: q('stage'), video: q('video'), overlay: q('overlay'), controls: q('controls'),
+      seek: q('seek'), seekRange: q('seekrange'), play: q('play'), speed: q('speed'), time: q('time'),
+      inLbl: q('inlbl'), outLbl: q('outlbl'), durLbl: q('durlbl'),
+      loopChk: q('loop'), cropChk: q('cropchk'), cropInfo: q('cropinfo'), cropReset: q('cropreset'),
+      url: null, loaded: false, inT: 0, outT: 0, rate: 1,
+      crop: null, dragStart: null, dragRect: null,
+      seekDragging: false, busy: false, lastTimeText: '', lastPlayText: ''
+    };
+    const v = p.video;
+
+    // ファイル読み込み
+    p.file.addEventListener('change', () => { if (p.file.files[0]) loadFile(p, p.file.files[0]); p.file.value = ''; });
+    const hasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+    ['dragenter', 'dragover'].forEach(ev => p.card.addEventListener(ev, e => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      p.drop.classList.add('over');
+    }));
+    p.card.addEventListener('dragleave', e => { if (!p.card.contains(e.relatedTarget)) p.drop.classList.remove('over'); });
+    p.card.addEventListener('drop', e => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      p.drop.classList.remove('over');
+      const f = e.dataTransfer.files[0];
+      if (f) loadFile(p, f);
+    });
+
+    // 動画イベント
+    v.addEventListener('loadedmetadata', () => {
+      p.loaded = true;
+      const d = isFinite(v.duration) ? v.duration : 0;
+      p.inT = 0; p.outT = d;
+      p.seek.max = String(d);
+      p.stage.classList.remove('hidden');
+      p.controls.classList.remove('hidden');
+      p.drop.classList.add('compact');
+      v.playbackRate = p.rate;
+      updateRangeUI(p);
+      updateCropInfo(p);
+      requestAnimationFrame(() => drawOverlay(p));
+      updateEstimate();
+      if (!isFinite(v.duration)) {
+        // 長さ情報のない動画（一部のWebM等）は末尾へシークして総時間を確定させる
+        p.fixingDuration = true;
+        v.currentTime = 1e101;
+      } else {
+        toast(`動画${key === 'A' && state.mode !== 'compare' ? '' : key}を読み込みました（${v.videoWidth}×${v.videoHeight}px / ${d.toFixed(2)}秒）`, 'success');
+      }
+    });
+    v.addEventListener('durationchange', () => {
+      if (!p.loaded || !isFinite(v.duration)) return;
+      if (p.fixingDuration) { p.fixingDuration = false; v.currentTime = 0; }
+      p.seek.max = String(v.duration);
+      if (p.outT <= 0 || p.outT > v.duration) p.outT = v.duration;
+      updateRangeUI(p);
+      updateEstimate();
+    });
+    v.addEventListener('loadeddata', () => drawOverlay(p));
+    // 区間ループ：OUT が動画末尾の場合は ended で停止するため、ここで IN に戻して再生を続ける
+    v.addEventListener('ended', () => {
+      if (p.busy || !p.loopChk.checked) return;
+      const [a, b] = getRange(p);
+      if (b - a <= 0.02) return;
+      v.currentTime = a;
+      v.play().catch(() => {});
+    });
+    v.addEventListener('error', () => {
+      if (!v.getAttribute('src')) return;
+      p.loaded = false;
+      toast('この動画はブラウザで再生できません（HEVC/H.265 のMOV等は非対応の場合があります。H.264 のMP4を推奨）', 'error');
+    });
+    v.addEventListener('click', () => { if (!p.cropChk.checked) togglePlay(p); });
+
+    // シークバー
+    p.seek.addEventListener('input', () => {
+      p.seekDragging = true;
+      if (!p.loaded) return;
+      v.pause();
+      v.currentTime = parseFloat(p.seek.value);
+    });
+    const endSeek = () => { p.seekDragging = false; };
+    p.seek.addEventListener('change', endSeek);
+    p.seek.addEventListener('pointerup', endSeek);
+
+    // ボタン
+    q('back').addEventListener('click', () => stepPlayer(p, -FRAME_STEP));
+    q('fwd').addEventListener('click', () => stepPlayer(p, FRAME_STEP));
+    p.play.addEventListener('click', () => togglePlay(p));
+    p.speed.addEventListener('click', e => {
+      const b = e.target.closest('button[data-rate]');
+      if (!b) return;
+      p.rate = parseFloat(b.dataset.rate);
+      v.playbackRate = p.rate;
+      v.defaultPlaybackRate = p.rate;
+      $$('button', p.speed).forEach(x => x.classList.toggle('on', x === b));
+    });
+    q('setin').addEventListener('click', () => setIn(p));
+    q('setout').addEventListener('click', () => setOut(p));
+    q('gotoin').addEventListener('click', () => { if (p.loaded) { v.pause(); v.currentTime = p.inT; } });
+    q('gotoout').addEventListener('click', () => { if (p.loaded) { v.pause(); v.currentTime = Math.min(p.outT, v.duration); } });
+
+    // クロップ
+    p.cropChk.addEventListener('change', () => {
+      p.stage.classList.toggle('cropping', p.cropChk.checked);
+      if (p.cropChk.checked) v.pause();
+      drawOverlay(p);
+      updateCropInfo(p);
+    });
+    p.cropReset.addEventListener('click', () => { p.crop = null; drawOverlay(p); updateCropInfo(p); });
+    p.overlay.addEventListener('pointerdown', e => {
+      if (!p.cropChk.checked || !p.loaded || !v.videoWidth) return;
+      e.preventDefault();
+      try { p.overlay.setPointerCapture(e.pointerId); } catch (_) {}
+      const pt = overlayToVideo(p, e);
+      p.dragStart = pt;
+      p.dragRect = { x: pt.x, y: pt.y, w: 0, h: 0 };
+      drawOverlay(p);
+    });
+    p.overlay.addEventListener('pointermove', e => {
+      if (!p.dragStart) return;
+      const pt = overlayToVideo(p, e);
+      const s = p.dragStart;
+      p.dragRect = { x: Math.min(s.x, pt.x), y: Math.min(s.y, pt.y), w: Math.abs(pt.x - s.x), h: Math.abs(pt.y - s.y) };
+      drawOverlay(p);
+      p.cropInfo.textContent = `${Math.round(p.dragRect.w)} × ${Math.round(p.dragRect.h)} px`;
+    });
+    const endCrop = () => {
+      if (!p.dragStart) return;
+      const r = p.dragRect;
+      if (r && r.w >= 8 && r.h >= 8) {
+        const x = Math.round(r.x), y = Math.round(r.y);
+        p.crop = { x, y, w: Math.min(Math.round(r.w), v.videoWidth - x), h: Math.min(Math.round(r.h), v.videoHeight - y) };
+      }
+      p.dragStart = null; p.dragRect = null;
+      drawOverlay(p);
+      updateCropInfo(p);
+    };
+    p.overlay.addEventListener('pointerup', endCrop);
+    p.overlay.addEventListener('pointercancel', endCrop);
+
+    // キーボード操作対象の切り替え
+    p.card.addEventListener('pointerdown', () => setActive(p.key));
+
+    new ResizeObserver(() => drawOverlay(p)).observe(p.stage);
+    return p;
+  }
+
+  function loadFile(p, file) {
+    const okType = (file.type && file.type.startsWith('video/')) || /\.(mp4|mov|m4v|webm|mkv)$/i.test(file.name);
+    if (!okType) { toast('動画ファイル（MP4 / MOV）を選択してください', 'error'); return; }
+    if (p.url) URL.revokeObjectURL(p.url);
+    p.url = URL.createObjectURL(file);
+    p.loaded = false;
+    p.crop = null;
+    p.fname.textContent = file.name;
+    p.fname.title = file.name;
+    p.video.src = p.url;
+    p.video.load();
+  }
+
+  function togglePlay(p) {
+    if (!p.loaded || p.busy) return;
+    const v = p.video;
+    if (v.paused || v.ended) {
+      if (p.loopChk.checked) {
+        const [a, b] = getRange(p);
+        if (v.currentTime >= b - 0.01 || v.currentTime < a) v.currentTime = a;
+      }
+      v.playbackRate = p.rate;
+      v.play().catch(() => {});
+    } else {
+      v.pause();
+    }
+  }
+
+  function stepPlayer(p, dt) {
+    if (!p.loaded || p.busy) return;
+    const v = p.video;
+    v.pause();
+    v.currentTime = clamp(v.currentTime + dt, 0, v.duration || 0);
+  }
+
+  function flash(el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+
+  function setIn(p) {
+    if (!p.loaded) { toast('先に動画を読み込んでください', 'error'); return; }
+    p.inT = p.video.currentTime;
+    if (p.inT >= p.outT) p.outT = p.video.duration;
+    updateRangeUI(p); flash(p.inLbl); updateEstimate();
+  }
+
+  function setOut(p) {
+    if (!p.loaded) { toast('先に動画を読み込んでください', 'error'); return; }
+    p.outT = p.video.currentTime;
+    if (p.outT <= p.inT) p.inT = 0;
+    updateRangeUI(p); flash(p.outLbl); updateEstimate();
+  }
+
+  function getRange(p) {
+    const d = p.video.duration || 0;
+    const a = clamp(Math.min(p.inT, p.outT), 0, d);
+    const b = clamp(Math.max(p.inT, p.outT), 0, d);
+    return [a, b];
+  }
+
+  function updateRangeUI(p) {
+    const d = p.video.duration || 0;
+    const [a, b] = getRange(p);
+    p.inLbl.textContent = `IN ${a.toFixed(2)}s`;
+    p.outLbl.textContent = `OUT ${b.toFixed(2)}s`;
+    p.durLbl.textContent = `区間 ${(b - a).toFixed(2)}s`;
+    if (d > 0) {
+      p.seekRange.style.left = `calc(${(a / d) * 100}% )`;
+      p.seekRange.style.width = `${((b - a) / d) * 100}%`;
+    }
+  }
+
+  /* ----- クロップ座標変換（object-fit: contain の表示領域を考慮） ----- */
+  function contentRect(p) {
+    const el = p.video;
+    const W = el.clientWidth, H = el.clientHeight;
+    const vw = el.videoWidth, vh = el.videoHeight;
+    if (!vw || !vh || !W || !H) return { x: 0, y: 0, w: W, h: H, s: 1 };
+    const s = Math.min(W / vw, H / vh);
+    const w = vw * s, h = vh * s;
+    return { x: (W - w) / 2, y: (H - h) / 2, w, h, s };
+  }
+
+  function overlayToVideo(p, e) {
+    const b = p.overlay.getBoundingClientRect();
+    const r = contentRect(p);
+    const x = (e.clientX - b.left - r.x) / r.s;
+    const y = (e.clientY - b.top - r.y) / r.s;
+    return { x: clamp(x, 0, p.video.videoWidth), y: clamp(y, 0, p.video.videoHeight) };
+  }
+
+  function getRegion(p) {
+    const vw = p.video.videoWidth, vh = p.video.videoHeight;
+    if (p.cropChk.checked && p.crop) {
+      const x = clamp(p.crop.x, 0, vw - 1), y = clamp(p.crop.y, 0, vh - 1);
+      return { x, y, w: clamp(p.crop.w, 1, vw - x), h: clamp(p.crop.h, 1, vh - y) };
+    }
+    return { x: 0, y: 0, w: vw, h: vh };
+  }
+
+  function drawOverlay(p) {
+    const c = p.overlay;
+    const W = p.stage.clientWidth, H = p.stage.clientHeight;
+    if (!W || !H) return;
+    const dpr = window.devicePixelRatio || 1;
+    const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+    if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+    const ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    if (!p.cropChk.checked || !p.loaded) return;
+    const r = contentRect(p);
+    const rect = p.dragRect || p.crop;
+    if (!rect) {
+      ctx.fillStyle = 'rgba(15,35,66,.35)';
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.font = `700 14px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const msg = 'ドラッグで切り抜き範囲を指定';
+      const tw = ctx.measureText(msg).width + 24;
+      ctx.fillStyle = 'rgba(15,35,66,.9)';
+      roundRectPath(ctx, W / 2 - tw / 2, H / 2 - 16, tw, 32, 8); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.fillText(msg, W / 2, H / 2);
+      return;
+    }
+    const x = r.x + rect.x * r.s, y = r.y + rect.y * r.s, w = rect.w * r.s, h = rect.h * r.s;
+    ctx.fillStyle = 'rgba(0,0,0,.58)';
+    ctx.beginPath();
+    ctx.rect(r.x, r.y, r.w, r.h);
+    ctx.rect(x, y, w, h);
+    ctx.fill('evenodd');
+    ctx.strokeStyle = '#EA580C';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    ctx.strokeRect(x, y, w, h);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#EA580C';
+    const hs = 7;
+    [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].forEach(([hx, hy]) => ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs));
+    const label = `${Math.round(rect.w)}×${Math.round(rect.h)}`;
+    ctx.font = `700 11px ${FONT}`;
+    const lw = ctx.measureText(label).width + 10;
+    const ly = y > 20 ? y - 20 : y + 4;
+    ctx.fillStyle = 'rgba(234,88,12,.95)';
+    ctx.fillRect(x, ly, lw, 16);
+    ctx.fillStyle = '#fff';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillText(label, x + 5, ly + 8.5);
+  }
+
+  function updateCropInfo(p) {
+    if (!p.cropChk.checked) { p.cropInfo.textContent = ''; p.cropReset.classList.add('hidden'); return; }
+    if (p.crop) {
+      p.cropInfo.textContent = `${p.crop.w} × ${p.crop.h} px を全コマに適用`;
+      p.cropReset.classList.remove('hidden');
+    } else {
+      p.cropInfo.textContent = '未指定（動画全体）';
+      p.cropReset.classList.add('hidden');
+    }
+  }
+
+  function setActive(key) {
+    if (state.mode !== 'compare') key = 'A';
+    state.active = key;
+    Object.values(players).forEach(p => p.card.classList.toggle('active-target', state.mode === 'compare' && p.key === key));
+  }
+
+  function activePlayer() {
+    return state.mode === 'compare' ? (players[state.active] || players.A) : players.A;
+  }
+
+  // 再生状態UIの更新ループ
+  function tick() {
+    for (const p of Object.values(players)) {
+      if (!p.loaded) continue;
+      const v = p.video;
+      const t = v.currentTime;
+      if (!p.busy && p.loopChk.checked && !v.paused) {
+        const [a, b] = getRange(p);
+        if (b - a > 0.02 && (t >= b || v.ended)) { v.currentTime = a; if (v.ended) v.play().catch(() => {}); }
+      }
+      if (!p.seekDragging) p.seek.value = String(t);
+      const tt = `${fmtTime(t)} / ${fmtTime(v.duration)}`;
+      if (tt !== p.lastTimeText) { p.time.textContent = tt; p.lastTimeText = tt; }
+      const pt = v.paused ? '▶ 再生' : '❚❚ 一時停止';
+      if (pt !== p.lastPlayText) { p.play.textContent = pt; p.lastPlayText = pt; }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* ===================== モード切替・設定UI ===================== */
+  function setMode(m) {
+    if (state.busy) return;
+    state.mode = m;
+    document.body.classList.remove('mode-grid', 'mode-strobe', 'mode-compare');
+    document.body.classList.add('mode-' + m);
+    $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+    $$('[data-panel]').forEach(el => el.classList.toggle('hidden', el.dataset.panel !== m));
+    $('#playerBMount').classList.toggle('hidden', m !== 'compare');
+    players.A.title.innerHTML = m === 'compare'
+      ? '<span class="tag tag-a">A</span>動画A（お手本・修正前）'
+      : '<span class="tag tag-a">A</span>動画';
+    setActive(m === 'compare' ? state.active : 'A');
+    requestAnimationFrame(() => Object.values(players).forEach(drawOverlay));
+    updateEstimate();
+  }
+
+  function radioVal(name) { const r = $(`input[name="${name}"]:checked`); return r ? r.value : null; }
+
+  function gridTimes(p) {
+    const [a, b] = getRange(p);
+    if (radioVal('gridMethod') === 'count') {
+      const n = parseInt($('#gridCount').value, 10);
+      return { times: evenTimes(a, b, n), truncated: false };
+    }
+    const dt = parseFloat($('#gridInterval').value);
+    const times = [];
+    let truncated = false;
+    for (let i = 0; ; i++) {
+      const t = a + i * dt;
+      if (t > b + 1e-6) break;
+      if (times.length >= MAX_FRAMES) { truncated = true; break; }
+      times.push(t);
+    }
+    if (!times.length) times.push(a);
+    return { times, truncated };
+  }
+
+  function evenTimes(a, b, n) {
+    if (n <= 1 || b - a < 1e-6) return Array.from({ length: Math.max(1, n) }, () => a);
+    return Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
+  }
+
+  function updateEstimate() {
+    const el = $('#estimate');
+    const A = players.A, B = players.B;
+    let left = '', right = '';
+    if (state.mode === 'grid') {
+      if (!A.loaded) left = '動画を読み込んでください';
+      else {
+        const { times, truncated } = gridTimes(A);
+        const [a, b] = getRange(A);
+        left = `抽出予定：${times.length} コマ${truncated ? `（上限${MAX_FRAMES}コマ）` : ''}`;
+        right = `区間 ${a.toFixed(2)}s 〜 ${b.toFixed(2)}s（${(b - a).toFixed(2)}s）`;
+      }
+    } else if (state.mode === 'strobe') {
+      if (!A.loaded) left = '動画を読み込んでください';
+      else {
+        const [a, b] = getRange(A);
+        left = `抽出予定：${$('#stCount').value} コマ ＋ 背景1枚`;
+        right = `区間 ${a.toFixed(2)}s 〜 ${b.toFixed(2)}s（${(b - a).toFixed(2)}s）`;
+      }
+    } else {
+      const n = $('#cmpCount').value;
+      left = `抽出予定：A・B 各 ${n} コマ`;
+      const ra = A.loaded ? getRange(A) : null, rb = B.loaded ? getRange(B) : null;
+      right = `A ${ra ? (ra[1] - ra[0]).toFixed(2) + 's' : '未読込'} ／ B ${rb ? (rb[1] - rb[0]).toFixed(2) + 's' : '未読込'}`;
+    }
+    el.children[0].textContent = left;
+    el.children[1].textContent = right;
+  }
+
+  /* ===================== フレーム抽出 ===================== */
+  // currentTime 変更 → seeked を Promise で待機 → rAF を1回挟んで描画可能に
+  function seekVideo(video, t) {
+    return new Promise(resolve => {
+      const d = video.duration || 0;
+      const target = clamp(t, 0, Math.max(0, d - 0.001));
+      let timer = null;
+      const finish = () => {
+        clearTimeout(timer);
+        video.removeEventListener('seeked', onSeeked);
+        requestAnimationFrame(() => resolve());
+      };
+      const onSeeked = () => finish();
+      if (Math.abs(video.currentTime - target) < 1e-6 && !video.seeking && video.readyState >= 2) {
+        requestAnimationFrame(() => resolve());
+        return;
+      }
+      video.addEventListener('seeked', onSeeked);
+      timer = setTimeout(finish, 5000);
+      video.currentTime = target;
+    });
+  }
+
+  function requireLoaded(p, label) {
+    if (!p.loaded || !p.video.videoWidth) throw new Error(`${label}が読み込まれていません。動画ファイルを読み込んでください。`);
+  }
+
+  function fitScale(W, H) {
+    return Math.min(1, MAX_DIM / W, MAX_DIM / H, Math.sqrt(MAX_AREA / (W * H)));
+  }
+
+  async function withPlayer(p, fn) {
+    const v = p.video;
+    const saved = v.currentTime;
+    v.pause();
+    p.busy = true;
+    try {
+      return await fn();
+    } finally {
+      await seekVideo(v, saved);
+      p.busy = false;
+    }
+  }
+
+  function setProgress(frac, text) {
+    $('#progressBar').style.width = `${clamp(frac, 0, 1) * 100}%`;
+    if (text != null) { $('#progressText').textContent = text; $('#busyText').textContent = text; }
+  }
+
+  function drawBadges(ctx, x, y, w, h, items, pos) {
+    const fs = Math.max(11, Math.round(Math.min(w, h) * 0.07));
+    ctx.save();
+    ctx.font = `800 ${fs}px ${FONT}`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    const padX = fs * 0.5, bh = fs * 1.55, gap = fs * 0.3, margin = Math.max(4, fs * 0.45);
+    const widths = items.map(it => ctx.measureText(it.text).width + padX * 2);
+    const total = widths.reduce((s, v) => s + v, 0) + gap * (items.length - 1);
+    let bx = pos === 'br' ? x + w - margin - total : x + margin;
+    const by = pos === 'br' ? y + h - margin - bh : y + margin;
+    items.forEach((it, i) => {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,.45)';
+      ctx.shadowBlur = fs * 0.35;
+      ctx.shadowOffsetY = fs * 0.06;
+      ctx.fillStyle = it.bg;
+      roundRectPath(ctx, bx, by, widths[i], bh, bh * 0.28);
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = it.fg || '#fff';
+      ctx.fillText(it.text, bx + padX, by + bh / 2 + fs * 0.04);
+      bx += widths[i] + gap;
+    });
+    ctx.restore();
+  }
+
+  /* ----- ① グリッド ----- */
+  async function genGrid() {
+    const p = players.A;
+    requireLoaded(p, '動画');
+    const { times, truncated } = gridTimes(p);
+    const [a] = getRange(p);
+    const n = times.length;
+    const colsSel = $('#gridCols').value;
+    const cols = colsSel === 'pano' ? n : Math.min(parseInt(colsSel, 10), n);
+    const rows = Math.ceil(n / cols);
+    const gap = parseInt($('#gridGap').value, 10);
+    const border = radioVal('gridBorder');
+    const info = $('#gridInfo').checked;
+    const pos = $('#gridInfoPos').value;
+    const reg = getRegion(p);
+
+    const sc = fitScale(cols * reg.w + (cols + 1) * gap, rows * reg.h + (rows + 1) * gap);
+    const fw = Math.max(1, Math.round(reg.w * sc)), fh = Math.max(1, Math.round(reg.h * sc));
+    const W = cols * fw + (cols + 1) * gap, H = rows * fh + (rows + 1) * gap;
+
+    const out = document.createElement('canvas');
+    out.width = W; out.height = H;
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = border;
+    ctx.fillRect(0, 0, W, H);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    if (truncated) toast(`コマ数が多いため、先頭から${MAX_FRAMES}コマまで抽出します`, 'info');
+
+    await withPlayer(p, async () => {
+      for (let i = 0; i < n; i++) {
+        setProgress(i / n, `フレーム抽出中… ${i + 1} / ${n} コマ`);
+        await seekVideo(p.video, times[i]);
+        const col = i % cols, row = Math.floor(i / cols);
+        const x = gap + col * (fw + gap), y = gap + row * (fh + gap);
+        ctx.drawImage(p.video, reg.x, reg.y, reg.w, reg.h, x, y, fw, fh);
+        if (info) {
+          drawBadges(ctx, x, y, fw, fh, [
+            { text: String(i + 1), bg: '#EA580C' },
+            { text: `+${(times[i] - a).toFixed(2)}s`, bg: 'rgba(15,35,66,.88)' }
+          ], pos);
+        }
+      }
+    });
+    return { canvas: out, frames: n };
+  }
+
+  /* ----- ② ストロボ ----- */
+  async function genStrobe() {
+    const p = players.A;
+    requireLoaded(p, '動画');
+    const [a, b] = getRange(p);
+    const n = parseInt($('#stCount').value, 10);
+    const thr = parseInt($('#stThr').value, 10);
+    const thr2 = thr * thr;
+    const opMode = $('#stOpacity').value;
+    const bgSel = $('#stBg').value;
+    const denoise = $('#stDenoise').checked;
+    const reg = getRegion(p);
+    const s = Math.min(1, 3840 / Math.max(reg.w, reg.h));
+    const w = Math.max(1, Math.round(reg.w * s)), h = Math.max(1, Math.round(reg.h * s));
+
+    const work = document.createElement('canvas');
+    work.width = w; work.height = h;
+    const ctx = work.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    const times = evenTimes(a, b, n);
+    const alphas = times.map((_, i) => {
+      if (opMode === 'fade') return n <= 1 ? 1 : 0.35 + 0.65 * (i / (n - 1));
+      if (opMode === 'ends') return (i === 0 || i === n - 1) ? 1.0 : 0.5;
+      return 0.85;
+    });
+    let order = times.map((_, i) => i);
+    if (opMode === 'ends' && n > 2) order = [...order.slice(1, n - 1), 0, n - 1];
+
+    const total = n + 1;
+    await withPlayer(p, async () => {
+      const bgT = bgSel === 'in' ? a : bgSel === 'out' ? b : p.video.currentTime;
+      setProgress(0, `基準背景フレームを取得中…`);
+      await seekVideo(p.video, bgT);
+      ctx.drawImage(p.video, reg.x, reg.y, reg.w, reg.h, 0, 0, w, h);
+      const bgData = ctx.getImageData(0, 0, w, h).data;
+      const outImg = ctx.createImageData(w, h);
+      const od = outImg.data;
+      od.set(bgData);
+
+      const N = w * h;
+      const mask = new Uint8Array(N);
+      const tmp = denoise ? new Uint8Array(N) : null;
+      const mask2 = denoise ? new Uint8Array(N) : null;
+
+      for (let k = 0; k < order.length; k++) {
+        const i = order[k];
+        setProgress((k + 1) / total, `差分合成中… ${k + 1} / ${n} コマ`);
+        await seekVideo(p.video, times[i]);
+        ctx.drawImage(p.video, reg.x, reg.y, reg.w, reg.h, 0, 0, w, h);
+        const fd = ctx.getImageData(0, 0, w, h).data;
+
+        // RGB ユークリッド距離による動体マスク
+        for (let px = 0, j = 0; px < N; px++, j += 4) {
+          const dr = fd[j] - bgData[j], dg = fd[j + 1] - bgData[j + 1], db = fd[j + 2] - bgData[j + 2];
+          mask[px] = (dr * dr + dg * dg + db * db) > thr2 ? 1 : 0;
+        }
+        let m = mask;
+        if (denoise) {
+          // 3×3 近傍で5画素以上が差分の場合のみ採用
+          for (let y = 0; y < h; y++) {
+            const row = y * w;
+            for (let x = 0; x < w; x++) {
+              const idx = row + x;
+              let sum = mask[idx];
+              if (x > 0) sum += mask[idx - 1];
+              if (x < w - 1) sum += mask[idx + 1];
+              tmp[idx] = sum;
+            }
+          }
+          for (let y = 0; y < h; y++) {
+            const row = y * w;
+            for (let x = 0; x < w; x++) {
+              const idx = row + x;
+              let sum = tmp[idx];
+              if (y > 0) sum += tmp[idx - w];
+              if (y < h - 1) sum += tmp[idx + w];
+              mask2[idx] = sum >= 5 ? 1 : 0;
+            }
+          }
+          m = mask2;
+        }
+        const al = alphas[i], inv = 1 - al;
+        for (let px = 0, j = 0; px < N; px++, j += 4) {
+          if (!m[px]) continue;
+          od[j] = od[j] * inv + fd[j] * al;
+          od[j + 1] = od[j + 1] * inv + fd[j + 1] * al;
+          od[j + 2] = od[j + 2] * inv + fd[j + 2] * al;
+          od[j + 3] = 255;
+        }
+        await new Promise(r => setTimeout(r, 0));
+      }
+      ctx.putImageData(outImg, 0, 0);
+    });
+
+    const out = document.createElement('canvas');
+    out.width = w; out.height = h;
+    out.getContext('2d').drawImage(work, 0, 0);
+    return { canvas: out, frames: n };
+  }
+
+  /* ----- ③ 2動画比較 ----- */
+  async function genCompare() {
+    const A = players.A, B = players.B;
+    requireLoaded(A, '動画A');
+    requireLoaded(B, '動画B');
+    const n = parseInt($('#cmpCount').value, 10);
+    const layout = radioVal('cmpLayout');
+    const info = $('#cmpInfo').checked;
+    const ra = getRegion(A), rb = getRegion(B);
+    const [aa, ab] = getRange(A), [ba, bb] = getRange(B);
+    const timesA = evenTimes(aa, ab, n), timesB = evenTimes(ba, bb, n);
+
+    let cellH = Math.max(ra.h, rb.h);
+    let cellW = Math.max(ra.w * cellH / ra.h, rb.w * cellH / rb.h);
+    const gap = 8;
+    const cols = layout === 'lr' ? 2 : n;
+    const rows = layout === 'lr' ? n : 2;
+    const sc = fitScale(cols * cellW + (cols + 1) * gap, rows * cellH + (rows + 1) * gap);
+    cellW = Math.max(1, Math.round(cellW * sc));
+    cellH = Math.max(1, Math.round(cellH * sc));
+    const W = cols * cellW + (cols + 1) * gap, H = rows * cellH + (rows + 1) * gap;
+
+    const out = document.createElement('canvas');
+    out.width = W; out.height = H;
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = '#0F2342';
+    ctx.fillRect(0, 0, W, H);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    const total = n * 2;
+    let done = 0;
+    const drawSet = async (p, reg, times, start, idx, label, color) => {
+      await withPlayer(p, async () => {
+        for (let i = 0; i < n; i++) {
+          setProgress(done / total, `動画${label} フレーム抽出中… ${i + 1} / ${n} コマ`);
+          await seekVideo(p.video, times[i]);
+          const col = layout === 'lr' ? idx : i;
+          const row = layout === 'lr' ? i : idx;
+          const x = gap + col * (cellW + gap), y = gap + row * (cellH + gap);
+          ctx.fillStyle = '#000';
+          ctx.fillRect(x, y, cellW, cellH);
+          let dw = reg.w * cellH / reg.h, dh = cellH;
+          if (dw > cellW) { dw = cellW; dh = reg.h * cellW / reg.w; }
+          const dx = x + (cellW - dw) / 2, dy = y + (cellH - dh) / 2;
+          ctx.drawImage(p.video, reg.x, reg.y, reg.w, reg.h, dx, dy, dw, dh);
+          if (info) {
+            drawBadges(ctx, x, y, cellW, cellH, [
+              { text: label, bg: color },
+              { text: `#${i + 1}`, bg: 'rgba(15,35,66,.88)' },
+              { text: `+${(times[i] - start).toFixed(2)}s`, bg: 'rgba(15,35,66,.88)' }
+            ], 'tl');
+          }
+          done++;
+        }
+      });
+    };
+    await drawSet(A, ra, timesA, aa, 0, 'A', '#EA580C');
+    await drawSet(B, rb, timesB, ba, 1, 'B', '#0891B2');
+    return { canvas: out, frames: n * 2 };
+  }
+
+  async function generate() {
+    if (state.busy) return;
+    state.busy = true;
+    document.body.classList.add('busy');
+    $('#btnGenerate').disabled = true;
+    $('#busyVeil').classList.remove('hidden');
+    setProgress(0, '準備中…');
+    const t0 = performance.now();
+    try {
+      let res;
+      if (state.mode === 'grid') res = await genGrid();
+      else if (state.mode === 'strobe') res = await genStrobe();
+      else res = await genCompare();
+      setProgress(1, `完了（${((performance.now() - t0) / 1000).toFixed(1)} 秒）`);
+      setResult(res.canvas, `${MODE_LABEL[state.mode]} ・ ${res.frames}コマ`);
+      toast('連続分解写真を生成しました', 'success');
+    } catch (err) {
+      console.error(err);
+      setProgress(0, 'エラー：' + (err && err.message ? err.message : err));
+      toast(err && err.message ? err.message : '生成に失敗しました', 'error');
+    } finally {
+      state.busy = false;
+      document.body.classList.remove('busy');
+      $('#btnGenerate').disabled = false;
+      $('#busyVeil').classList.add('hidden');
+    }
+  }
+
+  /* ===================== プレビュー・補助線 ===================== */
+  const viewer = {
+    wrap: $('#viewer'), canvas: $('#viewCanvas'), ctx: null,
+    img: null, s: 1, ox: 0, oy: 0, w: 0, h: 0, dpr: 1, fitted: true,
+    ann: [], pending: [], tool: 'pan', color: 'orange', mouse: null, drag: null, info: ''
+  };
+  viewer.ctx = viewer.canvas.getContext('2d');
+
+  function viewerResize() {
+    const r = viewer.wrap.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    viewer.dpr = dpr; viewer.w = r.width; viewer.h = r.height;
+    viewer.canvas.width = Math.max(1, Math.round(r.width * dpr));
+    viewer.canvas.height = Math.max(1, Math.round(r.height * dpr));
+    if (viewer.fitted) fitView(); else renderView();
+  }
+
+  function fitView() {
+    viewer.fitted = true;
+    if (!viewer.img) { renderView(); return; }
+    const iw = viewer.img.width, ih = viewer.img.height;
+    const s = Math.min((viewer.w - 24) / iw, (viewer.h - 24) / ih);
+    viewer.s = s > 0 ? s : 1;
+    viewer.ox = (viewer.w - iw * viewer.s) / 2;
+    viewer.oy = (viewer.h - ih * viewer.s) / 2;
+    renderView();
+  }
+
+  function actualView() {
+    if (!viewer.img) return;
+    zoomAt(1 / viewer.s, viewer.w / 2, viewer.h / 2);
+  }
+
+  function zoomAt(f, mx, my) {
+    if (!viewer.img) return;
+    const ns = clamp(viewer.s * f, 0.02, 16);
+    viewer.ox = mx - (mx - viewer.ox) * (ns / viewer.s);
+    viewer.oy = my - (my - viewer.oy) * (ns / viewer.s);
+    viewer.s = ns;
+    viewer.fitted = false;
+    renderView();
+  }
+
+  function annStyle(iw, ih) {
+    const lw = Math.max(2, Math.max(iw, ih) / 480);
+    return { lw, fs: Math.max(14, Math.round(lw * 6.5)), iw, ih };
+  }
+
+  function strokeOutlined(ctx, pathFn, color, lw) {
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(0,0,0,.55)';
+    ctx.lineWidth = lw * 1.9;
+    pathFn(); ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    pathFn(); ctx.stroke();
+  }
+
+  function drawDot(ctx, p, color, lw) {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, lw * 1.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    ctx.lineWidth = lw * 0.8;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+
+  function drawLabel(ctx, text, cx, cy, color, st) {
+    const fs = st.fs;
+    ctx.save();
+    ctx.font = `800 ${fs}px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(text).width + fs * 0.9;
+    const th = fs * 1.5;
+    cx = clamp(cx, tw / 2 + 2, st.iw - tw / 2 - 2);
+    cy = clamp(cy, th / 2 + 2, st.ih - th / 2 - 2);
+    roundRectPath(ctx, cx - tw / 2, cy - th / 2, tw, th, th * 0.3);
+    ctx.fillStyle = 'rgba(15,35,66,.9)';
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.5, st.lw * 0.6);
+    ctx.strokeStyle = color;
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.fillText(text, cx, cy + fs * 0.05);
+    ctx.restore();
+  }
+
+  function drawAngle(ctx, pts, color, st) {
+    const [p1, p2, p3] = pts;
+    strokeOutlined(ctx, () => {
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      if (p2) ctx.lineTo(p2.x, p2.y);
+      if (p3) ctx.lineTo(p3.x, p3.y);
+    }, color, st.lw);
+    if (p3) {
+      const a1 = Math.atan2(p1.y - p2.y, p1.x - p2.x);
+      const a2 = Math.atan2(p3.y - p2.y, p3.x - p2.x);
+      let d = a2 - a1;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d <= -Math.PI) d += Math.PI * 2;
+      const deg = Math.abs(d) * 180 / Math.PI;
+      const l1 = Math.hypot(p1.x - p2.x, p1.y - p2.y), l2 = Math.hypot(p3.x - p2.x, p3.y - p2.y);
+      const r = Math.max(st.lw * 4, Math.min(Math.min(l1, l2) * 0.4, st.fs * 2.4));
+      ctx.save();
+      ctx.globalAlpha *= 0.22;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(p2.x, p2.y);
+      ctx.arc(p2.x, p2.y, r, a1, a1 + d, d < 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      strokeOutlined(ctx, () => { ctx.beginPath(); ctx.arc(p2.x, p2.y, r, a1, a1 + d, d < 0); }, color, st.lw * 0.8);
+      const mid = a1 + d / 2;
+      const lr = r + st.fs * 1.3;
+      drawLabel(ctx, `${deg.toFixed(1)}°`, p2.x + Math.cos(mid) * lr, p2.y + Math.sin(mid) * lr, color, st);
+    }
+    pts.forEach(p => p && drawDot(ctx, p, color, st.lw));
+  }
+
+  function drawAnn(ctx, a, st) {
+    if (a.type === 'v') {
+      strokeOutlined(ctx, () => { ctx.beginPath(); ctx.moveTo(a.x, 0); ctx.lineTo(a.x, st.ih); }, a.color, st.lw);
+    } else if (a.type === 'h') {
+      strokeOutlined(ctx, () => { ctx.beginPath(); ctx.moveTo(0, a.y); ctx.lineTo(st.iw, a.y); }, a.color, st.lw);
+    } else if (a.type === 'angle') {
+      drawAngle(ctx, a.pts, a.color, st);
+    }
+  }
+
+  function drawAnnotations(ctx, iw, ih, list) {
+    const st = annStyle(iw, ih);
+    list.forEach(a => { ctx.save(); drawAnn(ctx, a, st); ctx.restore(); });
+    return st;
+  }
+
+  function insideImg(pt) {
+    return viewer.img && pt && pt.x >= 0 && pt.y >= 0 && pt.x <= viewer.img.width && pt.y <= viewer.img.height;
+  }
+
+  function renderView() {
+    const { ctx, canvas, dpr } = viewer;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const img = viewer.img;
+    if (!img) { $('#zoomVal').textContent = '--'; return; }
+    ctx.setTransform(dpr * viewer.s, 0, 0, dpr * viewer.s, dpr * viewer.ox, dpr * viewer.oy);
+    ctx.imageSmoothingEnabled = viewer.s < 2;
+    ctx.imageSmoothingQuality = 'high';
+    // 影は矩形にだけ付ける（shadowBlur は変換行列の影響を受けないためデバイスピクセルで固定）
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.5)';
+    ctx.shadowBlur = 18 * dpr;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, img.width, img.height);
+    ctx.restore();
+    ctx.drawImage(img, 0, 0);
+    const st = drawAnnotations(ctx, img.width, img.height, viewer.ann);
+
+    // 描画中のプレビュー
+    const color = LINE_COLORS[viewer.color];
+    const m = viewer.mouse;
+    ctx.save();
+    if (viewer.tool === 'angle' && viewer.pending.length) {
+      const pts = [...viewer.pending];
+      if (m && pts.length < 3) pts.push(m);
+      ctx.globalAlpha = 0.8;
+      drawAngle(ctx, pts, color, st);
+    } else if ((viewer.tool === 'v' || viewer.tool === 'h') && insideImg(m) && !viewer.drag) {
+      ctx.globalAlpha = 0.45;
+      drawAnn(ctx, viewer.tool === 'v' ? { type: 'v', x: m.x, color } : { type: 'h', y: m.y, color }, st);
+    } else if (viewer.tool === 'angle' && insideImg(m) && !viewer.drag) {
+      ctx.globalAlpha = 0.6;
+      drawDot(ctx, m, color, st.lw);
+    }
+    ctx.restore();
+    $('#zoomVal').textContent = `${Math.round(viewer.s * 100)}%`;
+  }
+
+  function setResult(canvas, info) {
+    viewer.img = canvas;
+    viewer.ann = [];
+    viewer.pending = [];
+    viewer.info = info;
+    $('#placeholder').classList.add('hidden');
+    $('#imgInfo').textContent = `${info} ・ ${canvas.width} × ${canvas.height} px`;
+    $('#btnSave').disabled = false;
+    $('#btnCopy').disabled = false;
+    updateAnnButtons();
+    fitView();
+  }
+
+  function updateAnnButtons() {
+    const has = viewer.ann.length > 0 || viewer.pending.length > 0;
+    $('#btnUndo').disabled = !has;
+    $('#btnClearAnn').disabled = !has;
+    updateToolHint();
+  }
+
+  function updateToolHint() {
+    const el = $('#toolHint');
+    let msg = '';
+    if (viewer.img) {
+      if (viewer.tool === 'v') msg = 'クリックした位置に垂直基準線を引きます（ドラッグで移動）';
+      else if (viewer.tool === 'h') msg = 'クリックした位置に水平基準線を引きます（ドラッグで移動）';
+      else if (viewer.tool === 'angle') {
+        const names = ['1点目（線の端）', '2点目（頂点＝角度を測る関節）', '3点目（もう一方の端）'];
+        msg = `3点角度計測：${names[viewer.pending.length]}をクリック（Escで取り消し）`;
+      }
+    }
+    el.textContent = msg;
+    el.classList.toggle('hidden', !msg);
+  }
+
+  function setTool(t) {
+    viewer.tool = t;
+    if (t !== 'angle') viewer.pending = [];
+    $$('.tool-btn').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+    viewer.canvas.classList.toggle('pan', t === 'pan');
+    viewer.canvas.classList.toggle('draw', t !== 'pan');
+    updateAnnButtons();
+    renderView();
+  }
+
+  function handleToolClick(pt) {
+    if (!insideImg(pt)) { toast('画像の範囲内をクリックしてください', 'info'); return; }
+    const color = LINE_COLORS[viewer.color];
+    if (viewer.tool === 'v') viewer.ann.push({ type: 'v', x: pt.x, color });
+    else if (viewer.tool === 'h') viewer.ann.push({ type: 'h', y: pt.y, color });
+    else if (viewer.tool === 'angle') {
+      viewer.pending.push({ x: pt.x, y: pt.y });
+      if (viewer.pending.length === 3) {
+        viewer.ann.push({ type: 'angle', pts: viewer.pending.slice(), color });
+        viewer.pending = [];
+      }
+    }
+    updateAnnButtons();
+    renderView();
+  }
+
+  function undoAnn() {
+    if (viewer.pending.length) viewer.pending.pop();
+    else viewer.ann.pop();
+    updateAnnButtons();
+    renderView();
+  }
+
+  function clearAnn() {
+    viewer.ann = [];
+    viewer.pending = [];
+    updateAnnButtons();
+    renderView();
+  }
+
+  function viewerPoint(e) {
+    const r = viewer.canvas.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    return { mx, my, x: (mx - viewer.ox) / viewer.s, y: (my - viewer.oy) / viewer.s };
+  }
+
+  function setupViewer() {
+    const c = viewer.canvas;
+    c.addEventListener('pointerdown', e => {
+      if (!viewer.img || (e.button !== 0 && e.button !== 1)) return;
+      e.preventDefault();
+      try { c.setPointerCapture(e.pointerId); } catch (_) {}
+      const m = viewerPoint(e);
+      viewer.drag = { sx: m.mx, sy: m.my, ox: viewer.ox, oy: viewer.oy, moved: false, button: e.button };
+      if (viewer.tool === 'pan' || e.button === 1) c.classList.add('grabbing');
+    });
+    c.addEventListener('pointermove', e => {
+      if (!viewer.img) return;
+      const m = viewerPoint(e);
+      viewer.mouse = { x: m.x, y: m.y };
+      const d = viewer.drag;
+      if (d) {
+        const dx = m.mx - d.sx, dy = m.my - d.sy;
+        if (!d.moved && Math.hypot(dx, dy) > 4) { d.moved = true; c.classList.add('grabbing'); }
+        if (d.moved) {
+          viewer.ox = d.ox + dx;
+          viewer.oy = d.oy + dy;
+          viewer.fitted = false;
+        }
+      }
+      renderView();
+    });
+    const up = e => {
+      const d = viewer.drag;
+      viewer.drag = null;
+      c.classList.remove('grabbing');
+      if (!d || !viewer.img) return;
+      if (!d.moved && d.button === 0 && viewer.tool !== 'pan') {
+        const m = viewerPoint(e);
+        handleToolClick({ x: m.x, y: m.y });
+      }
+    };
+    c.addEventListener('pointerup', up);
+    c.addEventListener('pointercancel', () => { viewer.drag = null; c.classList.remove('grabbing'); });
+    c.addEventListener('pointerleave', () => { if (!viewer.drag) { viewer.mouse = null; renderView(); } });
+    c.addEventListener('wheel', e => {
+      if (!viewer.img) return;
+      e.preventDefault();
+      const m = viewerPoint(e);
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      zoomAt(Math.exp(-dy * 0.0015), m.mx, m.my);
+    }, { passive: false });
+    c.addEventListener('dblclick', () => { if (viewer.tool === 'pan') fitView(); });
+    c.addEventListener('contextmenu', e => e.preventDefault());
+
+    new ResizeObserver(viewerResize).observe(viewer.wrap);
+
+    $('#btnZoomIn').addEventListener('click', () => zoomAt(1.25, viewer.w / 2, viewer.h / 2));
+    $('#btnZoomOut').addEventListener('click', () => zoomAt(0.8, viewer.w / 2, viewer.h / 2));
+    $('#btnZoom100').addEventListener('click', actualView);
+    $('#btnZoomFit').addEventListener('click', fitView);
+    $$('.tool-btn').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+    $$('.swatch').forEach(b => b.addEventListener('click', () => {
+      viewer.color = b.dataset.color;
+      $$('.swatch').forEach(x => x.classList.toggle('on', x === b));
+      renderView();
+    }));
+    $('#btnUndo').addEventListener('click', undoAnn);
+    $('#btnClearAnn').addEventListener('click', clearAnn);
+    $('#btnSave').addEventListener('click', savePNG);
+    $('#btnCopy').addEventListener('click', copyPNG);
+  }
+
+  /* ===================== 出力 ===================== */
+  function exportCanvas() {
+    const img = viewer.img;
+    const c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    drawAnnotations(ctx, img.width, img.height, viewer.ann);
+    return c;
+  }
+
+  function stampName() {
+    const d = new Date();
+    const z = n => String(n).padStart(2, '0');
+    return `kinoframe_${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.png`;
+  }
+
+  function savePNG() {
+    if (!viewer.img) return;
+    const name = stampName();
+    exportCanvas().toBlob(blob => {
+      if (!blob) { toast('PNGの作成に失敗しました（画像が大きすぎる可能性があります）', 'error'); return; }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast(`${name} を保存しました`, 'success');
+    }, 'image/png');
+  }
+
+  async function copyPNG() {
+    if (!viewer.img) return;
+    if (!navigator.clipboard || !window.ClipboardItem) {
+      toast('このブラウザは画像のクリップボードコピーに対応していません（Chrome / Edge 推奨）', 'error');
+      return;
+    }
+    try {
+      const c = exportCanvas();
+      const blobPromise = new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('PNG変換に失敗しました')), 'image/png'));
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
+      toast('クリップボードにコピーしました。PowerPoint やチャットに Ctrl+V で貼り付けできます', 'success');
+    } catch (err) {
+      console.error(err);
+      toast('コピーに失敗しました：' + (err && err.message ? err.message : err), 'error');
+    }
+  }
+
+  /* ===================== キーボード ===================== */
+  function isModalOpen() { return $('#modal').classList.contains('show'); }
+  function openModal() { $('#modal').classList.add('show'); }
+  function closeModal() { $('#modal').classList.remove('show'); }
+
+  function setupKeyboard() {
+    document.addEventListener('keydown', e => {
+      if (isModalOpen()) {
+        if (e.key === 'Escape') { e.preventDefault(); closeModal(); }
+        return;
+      }
+      const ae = document.activeElement;
+      const tag = ae ? ae.tagName : '';
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (ae && ae.isContentEditable)) return;
+      // キーボードでフォーカスしたボタン上で Space/Enter を押してもボタンが二重に押されないようにする
+      if (tag === 'BUTTON' && ['Space', 'Enter', 'NumpadEnter'].includes(e.code)) ae.blur();
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.code === 'KeyZ') {
+        e.preventDefault();
+        undoAnn();
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (state.busy) {
+        if (['Space', 'Enter', 'NumpadEnter', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+        return;
+      }
+      const p = activePlayer();
+      switch (e.code) {
+        case 'Space':
+          e.preventDefault();
+          togglePlay(p);
+          break;
+        case 'ArrowLeft':
+          e.preventDefault();
+          stepPlayer(p, e.shiftKey ? -0.1 : -FRAME_STEP);
+          break;
+        case 'ArrowRight':
+          e.preventDefault();
+          stepPlayer(p, e.shiftKey ? 0.1 : FRAME_STEP);
+          break;
+        case 'KeyI':
+          e.preventDefault();
+          setIn(p);
+          break;
+        case 'KeyO':
+          e.preventDefault();
+          setOut(p);
+          break;
+        case 'Enter':
+        case 'NumpadEnter':
+          e.preventDefault();
+          generate();
+          break;
+        case 'Escape':
+          if (viewer.pending.length) { viewer.pending = []; updateAnnButtons(); renderView(); }
+          break;
+      }
+    });
+
+    // ボタン・チェックボックス・スライダー・セレクト操作後はフォーカスを外し、ショートカットを再び有効にする
+    document.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (b && e.detail > 0) b.blur();
+    });
+    // 値を変えずにクリックしただけのチェックボックス・ラジオ・スライダーにもフォーカスを残さない
+    document.addEventListener('pointerup', e => {
+      const t = e.target.closest && e.target.closest('label, input');
+      if (!t) return;
+      setTimeout(() => {
+        const a = document.activeElement;
+        if (a && a.matches && a.matches('input[type=checkbox], input[type=radio], input[type=range]')) a.blur();
+      }, 0);
+    });
+    document.addEventListener('change', e => {
+      const t = e.target;
+      if (t.matches('select, input[type=checkbox], input[type=radio], input[type=range]')) t.blur();
+    });
+  }
+
+  /* ===================== 初期化 ===================== */
+  function setupSettings() {
+    $$('.tab').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    $$('input[name="gridMethod"]').forEach(r => r.addEventListener('change', () => {
+      const count = radioVal('gridMethod') === 'count';
+      $('#gridCount').disabled = !count;
+      $('#gridInterval').disabled = count;
+      updateEstimate();
+    }));
+    ['#gridCount', '#gridInterval', '#stCount', '#cmpCount'].forEach(s => $(s).addEventListener('change', updateEstimate));
+    $('#gridGap').addEventListener('input', () => { $('#gridGapVal').textContent = `${$('#gridGap').value}px`; });
+    $('#stThr').addEventListener('input', () => { $('#stThrVal').textContent = $('#stThr').value; });
+    $('#gridInfo').addEventListener('change', () => { $('#gridInfoPos').disabled = !$('#gridInfo').checked; });
+    $('#btnGenerate').addEventListener('click', generate);
+    $('#btnShortcuts').addEventListener('click', openModal);
+    $('#modalClose').addEventListener('click', closeModal);
+    $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+
+    // ドロップ領域以外にファイルを落としてもブラウザがページ遷移しないように
+    window.addEventListener('dragover', e => e.preventDefault());
+    window.addEventListener('drop', e => e.preventDefault());
+  }
+
+  players.A = createPlayer('A', $('#playerAMount'));
+  players.B = createPlayer('B', $('#playerBMount'));
+  setupSettings();
+  setupViewer();
+  setupKeyboard();
+  setMode('grid');
+  viewerResize();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
