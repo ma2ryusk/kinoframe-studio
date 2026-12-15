@@ -231,9 +231,10 @@
                 <option value="0.03">0.03 秒ごと</option><option value="0.05">0.05 秒ごと</option><option value="0.10" selected>0.10 秒ごと</option><option value="0.15">0.15 秒ごと</option><option value="0.20">0.20 秒ごと</option>
               </select>
             </label>
-            <label class="field">列数
+            <label class="field">レイアウト
               <select id="gridCols">
-                <option value="2">2 列</option><option value="3">3 列</option><option value="4" selected>4 列</option><option value="5">5 列</option><option value="pano">横1列パノラマ</option>
+                <option value="a4" selected>A4横・2行（左上から順に）</option>
+                <option value="2">2 列</option><option value="3">3 列</option><option value="4">4 列</option><option value="5">5 列</option><option value="pano">横1列パノラマ</option>
               </select>
             </label>
             <label class="field">余白・枠線の太さ <span><span class="valbadge" id="gridGapVal">4px</span></span>
@@ -419,6 +420,8 @@
   const MAX_FRAMES = 120;
   const MAX_DIM = 16000;
   const MAX_AREA = 100e6;
+  const A4_W = 3508, A4_H = 2480;   // A4横 300dpi
+  const A4_GAP_SCALE = 3;           // 余白スライダー 1px → 用紙上 3px（約0.25mm）
   const LINE_COLORS = { orange: '#EA580C', cyan: '#06B6D4', lime: '#84CC16' };
   const MODE_LABEL = { grid: '連続コマ送り', strobe: 'ストロボ残像合成', compare: '2動画並置比較' };
   const FONT = '"Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif';
@@ -1279,17 +1282,37 @@
     const [a] = getRange(p);
     const n = times.length;
     const colsSel = $('#gridCols').value;
-    const cols = colsSel === 'pano' ? n : Math.min(parseInt(colsSel, 10), n);
-    const rows = Math.ceil(n / cols);
-    const gap = parseInt($('#gridGap').value, 10);
+    const gapSel = parseInt($('#gridGap').value, 10);
     const border = radioVal('gridBorder');
     const info = $('#gridInfo').checked;
     const pos = $('#gridInfoPos').value;
     const reg = getRegion(p, times[0]); // サイズは全コマ共通（位置はコマごと）
 
-    const sc = fitScale(cols * reg.w + (cols + 1) * gap, rows * reg.h + (rows + 1) * gap);
-    const fw = Math.max(1, Math.round(reg.w * sc)), fh = Math.max(1, Math.round(reg.h * sc));
-    const W = cols * fw + (cols + 1) * gap, H = rows * fh + (rows + 1) * gap;
+    let cols, rows, gap, fw, fh, W, H, x0, y0;
+    if (colsSel === 'a4') {
+      // A4横（297×210mm）・300dpi の用紙に、左上から左→右へ2行で配置
+      W = A4_W; H = A4_H;
+      rows = n >= 2 ? 2 : 1;
+      cols = Math.ceil(n / rows);
+      gap = Math.round(gapSel * A4_GAP_SCALE);
+      const margin = Math.round(H * 0.045);
+      const aw = W - margin * 2, ah = H - margin * 2;
+      const cw = (aw - (cols - 1) * gap) / cols, ch = (ah - (rows - 1) * gap) / rows;
+      const fa = reg.w / reg.h;
+      fw = Math.max(1, Math.floor(Math.min(cw, ch * fa)));
+      fh = Math.max(1, Math.floor(fw / fa));
+      // 並びのブロックを用紙の中央に置く（コマ順は左上から行ごと）
+      x0 = Math.round((W - (cols * fw + (cols - 1) * gap)) / 2);
+      y0 = Math.round((H - (rows * fh + (rows - 1) * gap)) / 2);
+    } else {
+      cols = colsSel === 'pano' ? n : Math.min(parseInt(colsSel, 10), n);
+      rows = Math.ceil(n / cols);
+      gap = gapSel;
+      const sc = fitScale(cols * reg.w + (cols + 1) * gap, rows * reg.h + (rows + 1) * gap);
+      fw = Math.max(1, Math.round(reg.w * sc)); fh = Math.max(1, Math.round(reg.h * sc));
+      W = cols * fw + (cols + 1) * gap; H = rows * fh + (rows + 1) * gap;
+      x0 = gap; y0 = gap;
+    }
 
     const out = document.createElement('canvas');
     out.width = W; out.height = H;
@@ -1306,7 +1329,7 @@
         setProgress(i / n, `フレーム抽出中… ${i + 1} / ${n} コマ`);
         await seekVideo(p.video, times[i]);
         const col = i % cols, row = Math.floor(i / cols);
-        const x = gap + col * (fw + gap), y = gap + row * (fh + gap);
+        const x = x0 + col * (fw + gap), y = y0 + row * (fh + gap);
         const rg = getRegion(p, times[i]);
         ctx.drawImage(p.video, rg.x, rg.y, rg.w, rg.h, x, y, fw, fh);
         if (info) {
